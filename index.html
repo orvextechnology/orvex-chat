@@ -528,6 +528,29 @@ if(currentConversation?.id===c.id)addMessage(payload.new);
 }).subscribe();
 }
 
+async function openFriendChat(user){
+  try{
+    const {data, error} = await db.rpc(
+      "orvex_chat_start_direct",
+      {p_other_user: user.id}
+    );
+
+    if(error) throw error;
+
+    await openConversation({
+      id: data,
+      title: user.display_name || user.username || "ORVEX conversation"
+    });
+
+    document.getElementById("friendResults").textContent =
+      "Private conversation opened.";
+
+  }catch(error){
+    console.error(error);
+    alert("Could not open chat: " + error.message);
+  }
+  }
+  
 async function loadMessages(){
 const {data,error}=await db.from("orvex_chat_messages")
 .select("id,sender_id,content,created_at")
@@ -566,6 +589,7 @@ if(messageChannel){db.removeChannel(messageChannel);messageChannel=null;}
 }
 
 
+
 async function searchFriends(){
   const results = document.getElementById("friendResults");
   const input = document.getElementById("friendSearch");
@@ -586,19 +610,24 @@ async function searchFriends(){
 
     if(error) throw error;
 
+    results.innerHTML = "";
+
     if(!data || data.length === 0){
       results.textContent = "No ORVEX CHAT users found.";
       return;
     }
 
-    results.innerHTML = "";
-
     data.forEach(user => {
       const card = document.createElement("div");
       card.className = "friend-card";
+      card.style.cursor = "pointer";
+      card.style.padding = "15px";
+      card.style.margin = "10px 0";
+      card.style.borderRadius = "12px";
+      card.style.border = "1px solid #777";
 
       const name = document.createElement("strong");
-      name.textContent = user.display_name || user.username || "ORVEX user";
+      name.textContent = user.display_name || user.username;
 
       const username = document.createElement("p");
       username.textContent = "@" + user.username;
@@ -606,12 +635,16 @@ async function searchFriends(){
       const bio = document.createElement("p");
       bio.textContent = user.bio || "Available on ORVEX CHAT";
 
-      card.append(name, username, bio);
+      const chatButton = document.createElement("button");
+      chatButton.textContent = "Message";
+      chatButton.type = "button";
+      chatButton.addEventListener("click", () => openFriendChat(user));
+
+      card.append(name, username, bio, chatButton);
 
       if(user.avatar_url){
         const avatar = document.createElement("img");
         avatar.src = user.avatar_url;
-        avatar.alt = "Profile picture";
         avatar.width = 55;
         avatar.height = 55;
         avatar.style.borderRadius = "50%";
@@ -625,7 +658,8 @@ async function searchFriends(){
     console.error(error);
     results.textContent = "Search failed: " + error.message;
   }
-  }
+}
+    
   
 
 async function logout(){
