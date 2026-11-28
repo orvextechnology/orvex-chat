@@ -565,10 +565,68 @@ currentConversation=null;
 if(messageChannel){db.removeChannel(messageChannel);messageChannel=null;}
 }
 
+
 async function searchFriends(){
-document.getElementById("friendResults").textContent=
-"Secure username search is not connected yet. We are preparing it so private profiles remain protected.";
-}
+  const results = document.getElementById("friendResults");
+  const input = document.getElementById("friendSearch");
+  const query = input.value.trim();
+
+  if(!query){
+    results.textContent = "Enter a username to find someone.";
+    return;
+  }
+
+  results.textContent = "Searching ORVEX CHAT users...";
+
+  try{
+    const {data, error} = await db.rpc(
+      "orvex_chat_search_users",
+      {p_username: query}
+    );
+
+    if(error) throw error;
+
+    if(!data || data.length === 0){
+      results.textContent = "No ORVEX CHAT users found.";
+      return;
+    }
+
+    results.innerHTML = "";
+
+    data.forEach(user => {
+      const card = document.createElement("div");
+      card.className = "friend-card";
+
+      const name = document.createElement("strong");
+      name.textContent = user.display_name || user.username || "ORVEX user";
+
+      const username = document.createElement("p");
+      username.textContent = "@" + user.username;
+
+      const bio = document.createElement("p");
+      bio.textContent = user.bio || "Available on ORVEX CHAT";
+
+      card.append(name, username, bio);
+
+      if(user.avatar_url){
+        const avatar = document.createElement("img");
+        avatar.src = user.avatar_url;
+        avatar.alt = "Profile picture";
+        avatar.width = 55;
+        avatar.height = 55;
+        avatar.style.borderRadius = "50%";
+        card.prepend(avatar);
+      }
+
+      results.appendChild(card);
+    });
+
+  }catch(error){
+    console.error(error);
+    results.textContent = "Search failed: " + error.message;
+  }
+  }
+  
 
 async function logout(){
 if(messageChannel)await db.removeChannel(messageChannel);
