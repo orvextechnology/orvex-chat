@@ -71,6 +71,10 @@ footer{text-align:center;color:#756b88;font-size:11px;padding:30px}
 <button class="submit" id="submitBtn" type="submit">Login to ORVEX</button>
 </form>
 <p id="message"></p>
+  <button type="button" onclick="resendConfirmation()"
+style="background:none;border:0;color:#a78bfa;margin-top:15px">
+Resend confirmation email
+  </button>
 </div>
 </section>
 
@@ -93,6 +97,24 @@ const SUPABASE_URL="https://xbsbhkraqfzwflhgvbzp.supabase.co";
 const SUPABASE_KEY="sb_publishable_zmssX5bLhG5sgGynDCkLDw_mNV3xpc9";
 
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  async function resendConfirmation(){
+  const email=document.getElementById("email").value.trim();
+
+  if(!email){
+    say("Enter your email address first.");
+    return;
+  }
+
+  const {error}=await db.auth.resend({
+    type:"signup",
+    email,
+    options:{
+      emailRedirectTo:"https://orvex-chat.pages.dev"
+    }
+  });
+
+  say(error ? error.message : "A fresh confirmation email has been requested. Check your inbox.");
+  }
 let mode="login";
 
 function showMode(value){
