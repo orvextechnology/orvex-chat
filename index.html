@@ -130,26 +130,61 @@ function say(text){
 document.getElementById("message").textContent=text;
 }
 
+
 async function loadProfile(user){
-document.getElementById("auth").style.display="none";
-document.getElementById("app").style.display="block";
+  document.getElementById("auth").style.display="none";
+  document.getElementById("app").style.display="block";
 
-const {data,error}=await db.from("orvex_chat_profiles")
-.select("*").eq("id",user.id).maybeSingle();
+  const {data,error}=await db
+    .from("orvex_chat_profiles")
+    .select("*")
+    .eq("id",user.id)
+    .maybeSingle();
 
-if(error){
-document.getElementById("profileName").textContent="ORVEX User";
-document.getElementById("profileUsername").textContent="Profile could not be loaded.";
-}else if(data){
-document.getElementById("profileName").textContent=data.display_name||"ORVEX User";
-document.getElementById("profileUsername").textContent="@"+data.username;
-}else{
-document.getElementById("profileName").textContent="ORVEX User";
-document.getElementById("profileUsername").textContent="Profile not found";
+  if(error){
+    document.getElementById("profileName").textContent="ORVEX User";
+    document.getElementById("profileUsername").textContent=
+      "Database error: "+error.message;
+    document.getElementById("profileEmail").textContent=user.email||"";
+    return;
+  }
+
+  if(data){
+    document.getElementById("profileName").textContent=data.display_name||"ORVEX User";
+    document.getElementById("profileUsername").textContent="@"+data.username;
+  }else{
+    const base=(user.email||"user")
+      .split("@")[0].toLowerCase()
+      .replace(/[^a-z0-9_]/g,"")
+      .slice(0,14)||"orvexuser";
+
+    const username=base+"_"+user.id.slice(0,6);
+
+    const {data:created,error:createError}=await db
+      .from("orvex_chat_profiles")
+      .insert({
+        id:user.id,
+        username:username,
+        display_name:base
+      })
+      .select()
+      .single();
+
+    if(createError){
+      document.getElementById("profileName").textContent="ORVEX User";
+      document.getElementById("profileUsername").textContent=
+        "Profile error: "+createError.message;
+      document.getElementById("profileEmail").textContent=user.email||"";
+      return;
+    }
+
+    document.getElementById("profileName").textContent=created.display_name;
+    document.getElementById("profileUsername").textContent="@"+created.username;
+  }
+
+  document.getElementById("profileEmail").textContent=user.email||"";
 }
-
-document.getElementById("profileEmail").textContent=user.email||"";
-}
+  
 
 document.getElementById("authForm").addEventListener("submit",async e=>{
 e.preventDefault();
