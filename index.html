@@ -391,12 +391,29 @@ async function openConversation(conversation) {
   }).subscribe();
 }
 
+
 async function loadMessages() {
-  if(!currentConversation)return;
-  const {data,error}=await db.from("orvex_chat_messages").select("id,sender_id,content,created_at").eq("conversation_id",currentConversation.id).order("created_at",{ascending:true});
-  if(error){document.getElementById("sendNotice").textContent="Could not load messages: "+error.message;return;}
-  document.getElementById("messages").innerHTML="";for(const message of data||[])addMessage(message);
-}
+  if (!currentConversation) return;
+
+  const { data, error } = await db
+    .from("orvex_chat_messages")
+    .select("id,sender_id,content,message_type,media_url,created_at")
+    .eq("conversation_id", currentConversation.id)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    document.getElementById("sendNotice").textContent =
+      "Could not load messages: " + error.message;
+    return;
+  }
+
+  document.getElementById("messages").innerHTML = "";
+
+  for (const message of data || []) {
+    addMessage(message);
+  }
+  }
+  
 
 
 function addMessage(message) {
