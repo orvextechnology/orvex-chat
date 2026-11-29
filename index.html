@@ -423,6 +423,7 @@ async function loadMessages() {
   
 
 
+
 function addMessage(message) {
   const box = document.createElement("div");
 
@@ -440,6 +441,16 @@ function addMessage(message) {
     image.style.display = "block";
 
     box.appendChild(image);
+
+  } else if (message.message_type === "audio" && message.media_url) {
+    const audio = document.createElement("audio");
+    audio.src = message.media_url;
+    audio.controls = true;
+    audio.preload = "metadata";
+    audio.style.maxWidth = "100%";
+
+    box.appendChild(audio);
+
   } else {
     const content = document.createElement("div");
     content.textContent = message.content || "";
@@ -456,7 +467,8 @@ function addMessage(message) {
   const area = document.getElementById("messages");
   area.appendChild(box);
   area.scrollTop = area.scrollHeight;
-}
+    }
+    
   
 
 async function openFriendChat(user) {
