@@ -161,12 +161,20 @@ footer{text-align:center;color:#756b88;font-size:11px;padding:25px}
 <button class="primary" onclick="searchFriends()">Search</button>
 </div>
 <div id="friendResults" class="notice">Friend discovery is being prepared.</div>
-</div>
+
 <div class="card">
-<h2>Sync phone contacts</h2>
-<p class="muted">Contact matching will be available after secure phone verification and contact permissions are configured.</p>
+  <h2>Sync phone contacts</h2>
+  <p class="muted">
+    Find friends from your phone contacts who already use ORVEX CHAT.
+  </p>
+  <button type="button" onclick="syncPhoneContacts()">
+    Sync my contacts
+  </button>
+  <div id="contactResults" style="margin-top:15px;">
+    Your contacts will appear here.
+  </div>
 </div>
-</div>
+  
 
 <div id="profile" class="screen">
 <div class="card">
