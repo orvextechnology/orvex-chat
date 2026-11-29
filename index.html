@@ -66,8 +66,21 @@ footer{text-align:center;color:#667780;font-size:11px;padding:22px}
 </style>
 </head>
 <body>
-<header><div class="logo">O</div><div><strong>ORVEX CHAT</strong><small>CONNECT. COMMUNICATE. SHARE.</small></div></header>
 
+<header style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;">
+  <div style="display:flex;align-items:center;gap:10px;">
+    <img src="/icons/icon-192.png" alt="ORVEX CHAT" style="width:46px;height:46px;border-radius:12px;object-fit:cover;">
+    <div>
+      <strong>ORVEX CHAT</strong>
+      <small style="display:block;">CONNECT. COMMUNICATE. SHARE.</small>
+    </div>
+  </div>
+
+  <button type="button" onclick="orvexInstallApp()" id="orvexInstallBtn">
+    ⬇ Install App
+  </button>
+</header>
+  
 <section id="auth">
   <h1>Welcome to ORVEX 👋</h1><p class="sub">Your world. Your conversations.</p>
   <div class="panel">
