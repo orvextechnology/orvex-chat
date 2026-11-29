@@ -524,28 +524,33 @@ async function loadMessages() {
 
 
 
+
 function addMessage(message) {
   const box = document.createElement("div");
 
   box.className = "bubble" +
     (message.sender_id === currentUser.id ? " mine" : "");
 
-  if (
-    message.message_type === "sticker" &&
-    message.media_url
-  ) {
-    const sticker = document.createElement("img");
-    sticker.src = message.media_url;
-    sticker.alt = "Sticker";
-    sticker.loading = "lazy";
-    sticker.style.width = "150px";
-    sticker.style.maxWidth = "100%";
-    sticker.style.height = "150px";
-    sticker.style.objectFit = "contain";
-    sticker.style.display = "block";
+  if (message.message_type === "sticker") {
     box.style.background = "transparent";
     box.style.border = "0";
-    box.appendChild(sticker);
+
+    if (message.media_url) {
+      const sticker = document.createElement("img");
+      sticker.src = message.media_url;
+      sticker.alt = "Sticker";
+      sticker.loading = "lazy";
+      sticker.style.width = "150px";
+      sticker.style.height = "150px";
+      sticker.style.objectFit = "contain";
+      box.appendChild(sticker);
+    } else {
+      const emoji = document.createElement("div");
+      emoji.textContent = message.content || "😊";
+      emoji.style.fontSize = "75px";
+      emoji.style.lineHeight = "1.2";
+      box.appendChild(emoji);
+    }
 
   } else if (message.message_type === "image" && message.media_url) {
     const image = document.createElement("img");
@@ -582,7 +587,8 @@ function addMessage(message) {
   const area = document.getElementById("messages");
   area.appendChild(box);
   area.scrollTop = area.scrollHeight;
-      }
+  }
+    
   
     
   
