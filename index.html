@@ -597,6 +597,112 @@ async function openFriendChat(user){
   }
   }
   
+async function syncPhoneContacts(){
+  const results=document.getElementById("contactResults");
+
+  if(!currentUser){
+    results.textContent="Please log in first.";
+    return;
+  }
+
+  if(!("contacts" in navigator) || !navigator.contacts.select){
+    results.textContent="Your browser does not support contact picking. Try Chrome on Android.";
+    return;
+  }
+
+  try{
+    results.textContent="Opening your phone contacts...";
+
+    const contacts=await navigator.contacts.select(
+      ["name","tel"],
+      {multiple:true}
+    );
+
+    if(!contacts.length){
+      results.textContent="No contacts selected.";
+      return;
+    }
+
+    results.textContent="Checking selected contacts...";
+
+    const found=new Map();
+    let checked=0;
+
+    for(const contact of contacts){
+      for(const rawNumber of (contact.tel||[])){
+        let number=rawNumber.replace(/[^\d+]/g,"");
+
+        if(/^0\d{10}$/.test(number)){
+          number="+234"+number.slice(1);
+        }else if(/^234\d{10}$/.test(number)){
+          number="+"+number;
+        }
+
+        if(!/^\+[1-9]\d{7,14}$/.test(number))continue;
+
+        const bytes=new TextEncoder().encode(number);
+        const digest=await crypto.subtle.digest("SHA-256",bytes);
+        const hash=Array.from(new Uint8Array(digest))
+          .map(b=>b.toString(16).padStart(2,"0"))
+          .join("");
+
+        const {data,error}=await db.rpc(
+          "orvex_chat_find_contact",
+          {p_phone_hash:hash}
+        );
+
+        if(error)throw error;
+
+        checked++;
+
+        for(const user of (data||[])){
+          found.set(user.id,user);
+        }
+      }
+    }
+
+    results.innerHTML="";
+
+    if(found.size===0){
+      results.textContent=
+        "Checked "+checked+" phone number(s). No verified ORVEX CHAT matches found yet.";
+      return;
+    }
+
+    for(const user of found.values()){
+      const card=document.createElement("div");
+      card.className="chatitem";
+
+      const info=document.createElement("div");
+      info.className="info";
+
+      const name=document.createElement("strong");
+      name.textContent=user.display_name||user.username;
+
+      const username=document.createElement("p");
+      username.textContent="@"+user.username;
+
+      const button=document.createElement("button");
+      button.className="primary";
+      button.textContent="Message";
+      button.onclick=()=>openFriendChat(user);
+
+      info.append(name,username);
+      card.append(info,button);
+      results.appendChild(card);
+    }
+
+    results.insertAdjacentHTML(
+      "afterbegin",
+      "<p class='muted'>Found "+found.size+" ORVEX CHAT friend(s).</p>"
+    );
+
+  }catch(error){
+    console.error(error);
+    results.textContent="Contact sync failed: "+error.message;
+  }
+  }
+  
 async function loadMessages(){
 const {data,error}=await db.from("orvex_chat_messages")
 .select("id,sender_id,content,created_at")
