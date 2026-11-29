@@ -876,6 +876,33 @@ db.auth.onAuthStateChange((event,session)=>{
     if(data.session&&data.session.user)await loadApp(data.session.user);
   } catch(error){console.error("Session restore error:",error);say("Could not restore your session: "+error.message);}
 })();
+  
+let orvexInstallPrompt = null;
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  orvexInstallPrompt = event;
+
+  const button = document.getElementById("orvexInstallBtn");
+  if (button) button.style.display = "block";
+});
+
+async function orvexInstallApp() {
+  if (orvexInstallPrompt) {
+    orvexInstallPrompt.prompt();
+    await orvexInstallPrompt.userChoice;
+    orvexInstallPrompt = null;
+  } else {
+    alert("To install ORVEX CHAT, open your browser menu and tap 'Install app' or 'Add to Home screen'.");
+  }
+}
+
+window.addEventListener("appinstalled", () => {
+  orvexInstallPrompt = null;
+  const button = document.getElementById("orvexInstallBtn");
+  if (button) button.style.display = "none";
+});
+  
 </script>
 </body>
 </html>
