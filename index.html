@@ -115,7 +115,17 @@ footer{text-align:center;color:#667780;font-size:11px;padding:22px}
     <div class="card"><h2>Your conversations</h2><p class="muted">Your private ORVEX conversations appear here.</p><p id="chatStatus" class="notice">Loading conversations...</p></div>
     <div id="chatList"></div>
     <div id="chatWindow" class="card">
-      <div class="chathead"><button class="smallbtn" type="button" onclick="closeChat()">←</button><div class="avatar" id="chatAvatar">O</div><div class="info"><strong id="chatTitle">Conversation</strong><p class="muted">ORVEX CHAT · Private conversation</p></div></div>
+      
+<div class="chathead">
+  <button class="smallbtn" type="button" onclick="closeChat()">←</button>
+  <div class="avatar" id="chatAvatar">O</div>
+  <div class="info">
+    <strong id="chatTitle">Conversation</strong>
+    <p class="muted">ORVEX CHAT · Private conversation</p>
+  </div>
+  <button class="smallbtn" type="button" id="voiceCallBtn" onclick="startVoiceCall()" title="Voice call">📞</button>
+</div>
+      
       <div id="messages"></div><div id="sendNotice" class="notice">Checking messaging access...</div>
       <div id="verificationLock" class="lock-note hidden"></div>
       
