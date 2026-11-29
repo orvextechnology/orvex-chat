@@ -147,7 +147,7 @@ footer{text-align:center;color:#667780;font-size:11px;padding:22px}
   <button class="primary" type="button" id="sendBtn" disabled onclick="sendMessage()">Send</button>
 </div>
 
-<div id="stickerPicker" class="card hidden">
+<div id="stickerPicker" class="card">
   <h3>Stickers</h3>
   <div id="stickerGrid">
     <button type="button" onclick="sendSticker('😂')">😂</button>
@@ -1235,11 +1235,12 @@ async function loadStatuses() {
     list.appendChild(card);
   });
   
+
 function toggleStickerPicker() {
   const picker = document.getElementById("stickerPicker");
-  picker.classList.toggle("hidden");
+  picker.classList.toggle("open");
 }
-
+  
 async function sendSticker(emoji) {
   if (!currentUser || !currentConversation) {
     document.getElementById("sendNotice").textContent =
