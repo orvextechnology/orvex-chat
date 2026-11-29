@@ -642,6 +642,72 @@ async function sendPhoto(event) {
 
   if (!file) return;
 
+  try {
+    if (!currentUser || !currentConversation) {
+      throw new Error("Open a conversation first.");
+    }
+
+    if (!file.type.startsWith("image/")) {
+      throw new Error("Please select an image.");
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      throw new Error("Image must be 5 MB or smaller.");
+    }
+
+    button.disabled = true;
+    notice.textContent = "Uploading image...";
+
+    const extension = file.type.split("/")[1].replace("jpeg", "jpg");
+    const path =
+      currentUser.id + "/" +
+      currentConversation.id + "/" +
+      crypto.randomUUID() + "." + extension;
+
+    const { error: uploadError } = await db.storage
+      .from("orvex-chat-media")
+      .upload(path, file, {
+        contentType: file.type,
+        upsert: false
+      });
+
+    if (uploadError) throw uploadError;
+
+    const { data } = db.storage
+      .from("orvex-chat-media")
+      .getPublicUrl(path);
+
+    const { error: messageError } = await db
+      .from("orvex_chat_messages")
+      .insert({
+        conversation_id: currentConversation.id,
+        sender_id: currentUser.id,
+        content: "",
+        message_type: "image",
+        media_url: data.publicUrl
+      });
+
+    if (messageError) throw messageError;
+
+    notice.textContent = "Picture sent.";
+
+  } catch (error) {
+    notice.textContent = "Picture failed: " + error.message;
+
+  } finally {
+    input.value = "";
+    if (button) button.disabled = !currentUser;
+  }
+}
+  
+async function sendPhoto(event) {
+  const input = event.target;
+  const file = input.files[0];
+  const notice = document.getElementById("sendNotice");
+  const button = document.getElementById("photoBtn");
+
+  if (!file) return;
+
   if (!currentUser || !currentConversation) {
     notice.textContent = "Open a conversation first.";
     input.value = "";
