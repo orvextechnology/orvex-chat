@@ -107,9 +107,11 @@ footer{text-align:center;color:#667780;font-size:11px;padding:22px}
 <section id="app">
   <div class="top"><div><h1>ORVEX CHAT</h1><p id="welcome">Welcome back</p></div><button class="logout" type="button" onclick="logout()">Log out</button></div>
   <div class="nav">
-    <button type="button" class="active" data-screen="chats" onclick="showScreen('chats')">Chats</button>
-    <button type="button" data-screen="friends" onclick="showScreen('friends')">Find Friends</button>
-    <button type="button" data-screen="profile" onclick="showScreen('profile')">Profile</button>
+  <button type="button" class="active" data-screen="chats" onclick="showScreen('chats')">Chats</button>
+  <button type="button" data-screen="updates" onclick="showScreen('updates')">Updates</button>
+  <button type="button" data-screen="calls" onclick="showScreen('calls')">Calls</button>
+  <button type="button" data-screen="friends" onclick="showScreen('friends')">Friends</button>
+  <button type="button" data-screen="profile" onclick="showScreen('profile')">Profile</button>
   </div>
   <div id="chats" class="screen active">
     <div class="card"><h2>Your conversations</h2><p class="muted">Your private ORVEX conversations appear here.</p><p id="chatStatus" class="notice">Loading conversations...</p></div>
@@ -145,6 +147,25 @@ footer{text-align:center;color:#667780;font-size:11px;padding:22px}
       
     </div>
   </div>
+  <div id="updates" class="screen">
+  <div class="card">
+    <h2>Status updates</h2>
+    <p class="muted">Share photos and videos with your ORVEX friends.</p>
+    <button class="primary wide" type="button" onclick="alert('Status sharing is coming soon!')">＋ Add status</button>
+  </div>
+  <div class="card">
+    <h2>Recent updates</h2>
+    <p class="empty">No status updates yet.</p>
+  </div>
+</div>
+
+<div id="calls" class="screen">
+  <div class="card">
+    <h2>Calls</h2>
+    <p class="muted">Your voice and video call history will appear here.</p>
+    <p class="empty">No calls yet.</p>
+  </div>
+</div>
   <div id="friends" class="screen">
     <div class="card"><h2>Find friends</h2><p class="muted">Search for people already using ORVEX CHAT by their username.</p>
       <div class="searchrow"><input id="friendSearch" placeholder="Enter username (e.g. mayowa)" autocomplete="off"><button class="primary" type="button" id="searchBtn" onclick="searchFriends()">Search</button></div>
