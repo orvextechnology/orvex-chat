@@ -223,14 +223,29 @@ function updateProfileDisplay() {
   renderProfilePhoto(); updateComposerAccess();
 }
 
+
 function updateComposerAccess() {
-  const verified=!!(profile && profile.phone_verified===true);
-  const input=document.getElementById("messageInput"), button=document.getElementById("sendBtn");
-  document.getElementById("verificationLock").classList.toggle("hidden",verified);
-  document.getElementById("sendNotice").textContent=verified?"You can send messages.":"Messaging is locked until your phone number is genuinely verified.";
-  input.disabled=!verified; button.disabled=!verified;
-  input.placeholder=verified?"Message":"Verify your phone number to message";
+  const loggedIn = !!currentUser;
+
+  const input = document.getElementById("messageInput");
+  const button = document.getElementById("sendBtn");
+  const lock = document.getElementById("verificationLock");
+  const notice = document.getElementById("sendNotice");
+
+  lock.classList.add("hidden");
+
+  input.disabled = !loggedIn;
+  button.disabled = !loggedIn;
+
+  input.placeholder = loggedIn
+    ? "Message"
+    : "Log in to send messages";
+
+  notice.textContent = loggedIn
+    ? "You can send messages."
+    : "Please log in to send messages.";
 }
+  
 
 async function loadApp(user) {
   if (loadingApp) return;
