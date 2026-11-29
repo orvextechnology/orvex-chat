@@ -20,7 +20,7 @@ header small{display:block;color:#a99cc5;font-size:10px;margin-top:4px}
 #auth{max-width:440px;margin:50px auto;padding:20px}
 #auth h1{font-size:28px;margin-bottom:10px}
 .sub{color:#a99cc5;font-size:13px;margin-bottom:25px}
-.panel{background:#1b162a;border:1px solid #302644;border-radius:18px;padding:22px}
+.panel,.card{background:#1b162a;border:1px solid #302644;border-radius:18px;padding:20px;margin-bottom:14px}
 .tabs{display:flex;background:#100d20;padding:5px;border-radius:11px;margin-bottom:22px}
 .tabs button{flex:1;padding:12px;background:none;color:#aaa;border:0;border-radius:8px}
 .tabs .active{background:#7043c7;color:white}
@@ -28,26 +28,25 @@ label{display:block;color:#c9bddb;font-size:12px;margin:12px 0 7px}
 input,textarea{width:100%;padding:14px;background:#100d20;color:white;border:1px solid #382c50;border-radius:10px;outline:none}
 textarea{resize:vertical;min-height:85px}
 input:focus,textarea:focus{border-color:#a78bfa}
-.primary{background:linear-gradient(110deg,#8b5cf6,#06b6d4);color:white;border:0;border-radius:10px;padding:14px;font-weight:bold}
+.primary{background:linear-gradient(110deg,#8b5cf6,#06b6d4);color:white;border:0;border-radius:10px;padding:13px 16px;font-weight:bold}
+.primary:disabled{opacity:.5;cursor:not-allowed}
 .wide{width:100%;margin-top:16px}
 #authMessage,.notice{font-size:13px;color:#c4a7ff;line-height:1.5;margin-top:14px}
 #app{display:none;max-width:1000px;margin:auto;padding:18px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:20px}
 .top h1{font-size:24px}
 .top p{color:#a99cc5;font-size:12px;margin-top:5px}
-.smallbtn{background:#29203c;color:#fff;border:1px solid #49375f;padding:10px 13px;border-radius:10px}
 .nav{display:flex;gap:8px;margin-bottom:17px}
 .nav button{flex:1;background:#1b162a;color:#b9aacd;border:1px solid #302644;padding:13px 5px;border-radius:11px;font-size:12px}
 .nav button.active{background:#7043c7;color:white}
 .screen{display:none}
 .screen.active{display:block}
-.card{background:#1b162a;border:1px solid #302644;border-radius:16px;padding:18px;margin-bottom:13px}
 .card h2{font-size:17px;margin-bottom:7px}
 .muted{color:#a99cc5;font-size:13px;line-height:1.5}
 .searchrow{display:flex;gap:8px;margin:14px 0}
 .searchrow input{min-width:0}
 .searchrow button{white-space:nowrap}
-.chatitem{display:flex;align-items:center;gap:12px;padding:14px 5px;border-bottom:1px solid #302644;cursor:pointer}
+.chatitem{display:flex;align-items:center;gap:12px;padding:14px 5px;border-bottom:1px solid #302644}
 .avatar{width:45px;height:45px;flex-shrink:0;border-radius:50%;background:linear-gradient(135deg,#7043c7,#087e9a);display:grid;place-items:center;font-weight:bold;font-size:18px;overflow:hidden}
 .avatar img{width:100%;height:100%;object-fit:cover}
 .chatitem strong{font-size:14px}
@@ -71,8 +70,17 @@ input:focus,textarea:focus{border-color:#a78bfa}
 .file-input{display:none}
 .profile-save{margin-top:18px}
 #profileMessage{font-size:13px;color:#c4a7ff;line-height:1.5;margin-top:12px}
+.friend-card{display:flex;align-items:center;gap:12px;padding:14px;margin:10px 0;border:1px solid #382c50;border-radius:12px}
+.friend-card .info{flex:1;min-width:0}
+.friend-card img{width:48px;height:48px;object-fit:cover;border-radius:50%}
+.friend-card p{font-size:12px;color:#a99cc5;margin-top:4px}
 footer{text-align:center;color:#756b88;font-size:11px;padding:25px}
 .hidden{display:none!important}
+@media(max-width:480px){
+#auth{margin:20px auto;padding:14px}
+#app{padding:12px}
+.nav button{font-size:11px}
+}
 </style>
 </head>
 
@@ -89,117 +97,143 @@ footer{text-align:center;color:#756b88;font-size:11px;padding:25px}
 <section id="auth">
 <h1>Welcome to ORVEX 👋</h1>
 <p class="sub">Your world. Your conversations.</p>
+
 <div class="panel">
 <div class="tabs">
-<button id="loginTab" class="active" onclick="showMode('login')">Login</button>
-<button id="signupTab" onclick="showMode('signup')">Create account</button>
+<button type="button" id="loginTab" class="active" onclick="showMode('login')">Login</button>
+<button type="button" id="signupTab" onclick="showMode('signup')">Create account</button>
 </div>
+
 <form id="authForm">
 <div id="nameFields" class="hidden">
 <label>Display name</label>
-<input id="displayName" placeholder="Your full name">
+<input id="displayName" placeholder="Your full name" autocomplete="name">
+
 <label>Username</label>
-<input id="username" placeholder="Choose a username">
+<input id="username" placeholder="Choose a username" autocomplete="username">
 
 <label>Phone number</label>
-<input
-  id="phoneNumber"
-  type="tel"
-  placeholder="+2348012345678"
-  autocomplete="tel"
->
+<input id="phoneNumber" type="tel" placeholder="+2348012345678" autocomplete="tel">
 </div>
+
 <label>Email address</label>
-<input id="email" type="email" required placeholder="Enter email">
+<input id="email" type="email" required placeholder="Enter email" autocomplete="email">
+
 <label>Password</label>
-<input id="password" type="password" required minlength="6" placeholder="Password">
-<button class="primary wide" id="submitBtn">Login to ORVEX</button>
+<input id="password" type="password" required minlength="6" placeholder="Password" autocomplete="current-password">
+
+<button type="submit" class="primary wide" id="submitBtn">Login to ORVEX</button>
 </form>
-<p id="authMessage"></p>
-<button onclick="resendConfirmation()" style="background:none;border:0;color:#a78bfa;margin-top:15px">Resend confirmation email</button>
+
+<p id="authMessage" aria-live="polite"></p>
+
+<button type="button" onclick="resendConfirmation()" style="background:none;border:0;color:#a78bfa;margin-top:15px">
+Resend confirmation email
+</button>
 </div>
 </section>
 
 <section id="app">
+
 <div class="top">
 <div>
 <h1>ORVEX CHAT</h1>
 <p id="welcome">Welcome back</p>
 </div>
-<button class="logout" onclick="logout()">Log out</button>
+<button class="logout" type="button" onclick="logout()">Log out</button>
 </div>
 
 <div class="nav">
-<button class="active" data-screen="chats" onclick="showScreen('chats')">Chats</button>
-<button data-screen="friends" onclick="showScreen('friends')">Find Friends</button>
-<button data-screen="profile" onclick="showScreen('profile')">Profile</button>
+<button type="button" class="active" data-screen="chats" onclick="showScreen('chats')">Chats</button>
+<button type="button" data-screen="friends" onclick="showScreen('friends')">Find Friends</button>
+<button type="button" data-screen="profile" onclick="showScreen('profile')">Profile</button>
 </div>
 
+<!-- CHATS -->
 <div id="chats" class="screen active">
 <div class="card">
 <h2>Your conversations</h2>
 <p class="muted">Your private ORVEX CHAT conversations appear here.</p>
 <p id="chatStatus" class="notice">Loading conversations...</p>
 </div>
+
 <div id="chatList"></div>
+
 <div id="chatWindow" class="card">
 <div class="chathead">
-<button class="smallbtn" onclick="closeChat()">←</button>
+<button type="button" class="smallbtn" onclick="closeChat()">←</button>
 <div class="avatar" id="chatAvatar">O</div>
 <div>
 <strong id="chatTitle">Conversation</strong>
 <p class="muted">ORVEX CHAT</p>
 </div>
 </div>
+
 <div id="messages"></div>
-<div class="notice" id="sendNotice">Phone verification is required before messaging is enabled.</div>
+
+<div class="notice" id="sendNotice">
+Phone verification is required before messaging is enabled.
+</div>
+
 <div class="sendrow">
 <input id="messageInput" placeholder="Write a message..." disabled>
-<button class="primary" disabled id="sendBtn" onclick="sendMessage()">Send</button>
+<button type="button" class="primary" disabled id="sendBtn" onclick="sendMessage()">Send</button>
 </div>
 </div>
 </div>
 
+<!-- FIND FRIENDS -->
 <div id="friends" class="screen">
 <div class="card">
 <h2>Find Friends</h2>
-<p class="muted">Find people already using ORVEX CHAT. Username discovery will be connected through a secure lookup service.</p>
+<p class="muted">Search for people already using ORVEX CHAT by username.</p>
+
 <div class="searchrow">
 <input id="friendSearch" placeholder="Search username">
-<button class="primary" onclick="searchFriends()">Search</button>
+<button type="button" class="primary" onclick="searchFriends()">Search</button>
 </div>
-<div id="friendResults" class="notice">Friend discovery is being prepared.</div>
+
+<div id="friendResults" class="notice">Search for an ORVEX CHAT username.</div>
+</div>
 
 <div class="card">
-  <h2>Sync phone contacts</h2>
-  <p class="muted">
-    Find friends from your phone contacts who already use ORVEX CHAT.
-  </p>
-  <button type="button" onclick="syncPhoneContacts()">
-    Sync my contacts
-  </button>
-  <div id="contactResults" style="margin-top:15px;">
-    Your contacts will appear here.
-  </div>
+<h2>Sync phone contacts</h2>
+<p class="muted">
+Find friends from your phone contacts who already use ORVEX CHAT.
+Contact matching requires supported browser features and verified registered numbers.
+</p>
+
+<button type="button" class="primary" onclick="syncPhoneContacts()">Sync my contacts</button>
+
+<div id="contactResults" style="margin-top:15px">
+Your contacts will appear here.
 </div>
-  
 </div>
+</div>
+
+<!-- PROFILE -->
 <div id="profile" class="screen">
 <div class="card">
+
 <div class="profile-top">
 <div class="profile-photo" id="profilePhoto">O</div>
 <h2 id="profileName">ORVEX User</h2>
 <p class="muted" id="profileUsername">@username</p>
+
 <div class="photo-actions">
-<button class="primary" onclick="document.getElementById('avatarFile').click()">Change picture</button>
-<button class="smallbtn" onclick="removePhoto()">Remove picture</button>
+<button type="button" class="primary" onclick="document.getElementById('avatarFile').click()">Change picture</button>
+<button type="button" class="smallbtn" onclick="removePhoto()">Remove picture</button>
 </div>
+
 <input class="file-input" id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp">
+
 <p class="muted">Choose a picture from your phone gallery. Maximum size: 5 MB.</p>
 </div>
 
-<div class="divider"></div>
+<hr style="border:0;border-top:1px solid #302644;margin:15px 0">
+
 <h2>Edit profile</h2>
+
 <form id="profileForm">
 <label>Display name</label>
 <input id="editDisplayName" maxlength="60" placeholder="Your name" required>
@@ -210,136 +244,267 @@ footer{text-align:center;color:#756b88;font-size:11px;padding:25px}
 <label>About</label>
 <textarea id="editBio" maxlength="139" placeholder="Hey there! I am using ORVEX CHAT."></textarea>
 
-<button class="primary wide profile-save" id="saveProfileBtn">Save changes</button>
+<button type="submit" class="primary wide profile-save" id="saveProfileBtn">Save changes</button>
 </form>
+
 <p id="profileMessage"></p>
 <p class="muted" id="profileEmail"></p>
 <p class="notice" id="verificationStatus">Phone verification: Not verified</p>
+
 </div>
 </div>
+
 </section>
 
 <footer>ORVEX CHAT · By ORVEX Technologies</footer>
 
 <script>
+"use strict";
+
+/* SUPABASE CONNECTION */
 const SUPABASE_URL="https://xbsbhkraqfzwflhgvbzp.supabase.co";
 const SUPABASE_KEY="sb_publishable_zmssX5bLhG5sgGynDCkLDw_mNV3xpc9";
+
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
+/* APP STATE */
 let mode="login";
 let currentUser=null;
 let currentConversation=null;
 let messageChannel=null;
 let profile=null;
+let loadingUserId=null;
 
-function say(text){
-document.getElementById("authMessage").textContent=text;
+/* SMALL HELPERS */
+function say(message){
+document.getElementById("authMessage").textContent=message;
 }
 
 function showMode(value){
 mode=value;
+
 document.getElementById("loginTab").classList.toggle("active",mode==="login");
 document.getElementById("signupTab").classList.toggle("active",mode==="signup");
 document.getElementById("nameFields").classList.toggle("hidden",mode!=="signup");
-document.getElementById("submitBtn").textContent=mode==="signup"?"Create my account":"Login to ORVEX";
+
+document.getElementById("submitBtn").textContent=
+mode==="signup"?"Create my account":"Login to ORVEX";
+
+document.getElementById("password").setAttribute(
+"autocomplete",mode==="signup"?"new-password":"current-password"
+);
+
 say("");
 }
 
-async function resendConfirmation(){
+/* ACCOUNT CREATION AND LOGIN */
+document.getElementById("authForm").addEventListener("submit",async function(e){
+e.preventDefault();
+
+const btn=document.getElementById("submitBtn");
+btn.disabled=true;
+btn.textContent="Please wait...";
+
+try{
 const email=document.getElementById("email").value.trim();
-if(!email){say("Enter your email first.");return;}
-const {error}=await db.auth.resend({
-type:"signup",
-email,
-options:{emailRedirectTo:"https://orvex-chat.pages.dev"}
-});
-say(error?error.message:"Confirmation email requested. Check your inbox.");
+const password=document.getElementById("password").value;
+
+if(mode==="signup"){
+
+const name=document.getElementById("displayName").value.trim();
+const username=document.getElementById("username").value.trim().toLowerCase();
+
+let phoneNumber=document.getElementById("phoneNumber").value.trim();
+phoneNumber=phoneNumber.replace(/[()\s-]/g,"");
+
+if(/^0\d{10}$/.test(phoneNumber)){
+phoneNumber="+234"+phoneNumber.slice(1);
+}else if(/^234\d{10}$/.test(phoneNumber)){
+phoneNumber="+"+phoneNumber;
 }
 
-document.getElementById("authForm").addEventListener("submit",async e=>{
-  e.preventDefault();
+if(!name){
+throw new Error("Enter your display name.");
+}
 
-  const btn=document.getElementById("submitBtn");
-  btn.disabled=true;
-  btn.textContent="Please wait...";
+if(!/^[a-z0-9_]{3,20}$/.test(username)){
+throw new Error("Username must contain 3-20 letters, numbers or underscores.");
+}
 
-  try{
-    const email=document.getElementById("email").value.trim();
-    const password=document.getElementById("password").value;
+if(!/^\+[1-9]\d{7,14}$/.test(phoneNumber)){
+throw new Error("Enter a valid phone number, e.g. +2348012345678.");
+}
 
-    if(mode==="signup"){
-      const name=document.getElementById("displayName").value.trim();
-      const username=document.getElementById("username").value.trim().toLowerCase();
-
-      let phoneNumber=document.getElementById("phoneNumber").value.trim();
-      phoneNumber=phoneNumber.replace(/[()\s-]/g,"");
-
-      if(/^0\d{10}$/.test(phoneNumber)){
-        phoneNumber="+234"+phoneNumber.slice(1);
-      }else if(/^234\d{10}$/.test(phoneNumber)){
-        phoneNumber="+"+phoneNumber;
-      }
-
-      if(!name||!/^[a-z0-9_]{3,20}$/.test(username)){
-        throw new Error("Enter a name and a username (3-20 letters, numbers or underscores).");
-      }
-
-      if(!/^\+[1-9]\d{7,14}$/.test(phoneNumber)){
-        throw new Error("Enter a valid phone number, e.g. +2348012345678.");
-      }
-
-      const {data,error}=await db.auth.signUp({
-        email,
-        password,
-        options:{
-          emailRedirectTo:location.origin,
-          data:{phone_number:phoneNumber}
-        }
-      });
-
-      if(error)throw error;
-
-      if(data.session){
-        const {error:pe}=await db.from("orvex_chat_profiles").insert({
-          id:data.user.id,
-          username,
-          display_name:name,
-          phone_number:phoneNumber,
-          phone_verified:false
-        });
-
-        if(pe)throw pe;
-
-        await loadApp(data.user);
-      }else{
-        say("Account created! Confirm your email, then log in.");
-      }
-
-    }else{
-      const {data,error}=await db.auth.signInWithPassword({
-        email,
-        password
-      });
-
-      if(error)throw error;
-
-      if(!data.user)throw new Error("Login failed. Please try again.");
-
-      await loadApp(data.user);
-    }
-
-  }catch(err){
-    say(err.message);
-  }finally{
-    btn.disabled=false;
-    btn.textContent=mode==="signup"?"Create my account":"Login to ORVEX";
-  }
+const {data,error}=await db.auth.signUp({
+email:email,
+password:password,
+options:{
+emailRedirectTo:location.origin,
+data:{
+phone_number:phoneNumber,
+username:username,
+display_name:name
+}
+}
 });
-    
 
+if(error)throw error;
+
+if(data.session && data.user){
+await loadApp(data.user);
+}else{
+say("Account created successfully! Check your email and confirm your account. Then return here and log in.");
+}
+
+}else{
+
+const {data,error}=await db.auth.signInWithPassword({
+email:email,
+password:password
+});
+
+if(error)throw error;
+
+if(!data.user){
+throw new Error("Login failed. Please try again.");
+}
+
+await loadApp(data.user);
+}
+
+}catch(error){
+console.error("Authentication error:",error);
+say(error.message||"Something went wrong. Please try again.");
+}finally{
+btn.disabled=false;
+btn.textContent=mode==="signup"?"Create my account":"Login to ORVEX";
+}
+});
+
+/* RESEND EMAIL CONFIRMATION */
+async function resendConfirmation(){
+const email=document.getElementById("email").value.trim();
+
+if(!email){
+say("Enter your email address first.");
+return;
+}
+
+try{
+const {error}=await db.auth.resend({
+type:"signup",
+email:email,
+options:{emailRedirectTo:location.origin}
+});
+
+if(error)throw error;
+
+say("Confirmation email requested. Check your inbox.");
+}catch(error){
+say("Could not resend email: "+error.message);
+}
+}
+
+/* LOAD OR CREATE USER PROFILE */
+async function loadApp(user){
+
+if(loadingUserId===user.id)return;
+loadingUserId=user.id;
+
+try{
+currentUser=user;
+
+const {data,error}=await db.from("orvex_chat_profiles")
+.select("id,username,display_name,phone_verified,avatar_url,bio")
+.eq("id",user.id)
+.maybeSingle();
+
+if(error)throw error;
+
+profile=data;
+
+if(!profile){
+
+const metadata=user.user_metadata||{};
+const emailBase=(user.email||"user")
+.split("@")[0]
+.toLowerCase()
+.replace(/[^a-z0-9_]/g,"")
+.slice(0,14)||"orvexuser";
+
+let username=(metadata.username||emailBase)
+.toLowerCase()
+.replace(/[^a-z0-9_]/g,"")
+.slice(0,20);
+
+if(!/^[a-z0-9_]{3,20}$/.test(username)){
+username="orvexuser_"+user.id.slice(0,6);
+}
+
+const savedPhone=metadata.phone_number||null;
+
+let {data:created,error:ce}=await db.from("orvex_chat_profiles")
+.insert({
+id:user.id,
+username:username,
+display_name:metadata.display_name||emailBase,
+phone_number:savedPhone,
+phone_verified:false
+})
+.select("id,username,display_name,phone_verified,avatar_url,bio")
+.single();
+
+/* If the chosen username is already taken, use a unique fallback. */
+if(ce && (ce.code==="23505" || /duplicate|unique/i.test(ce.message||""))){
+
+const fallback="orvex_"+user.id.replace(/-/g,"").slice(0,12);
+
+const retry=await db.from("orvex_chat_profiles")
+.insert({
+id:user.id,
+username:fallback,
+display_name:metadata.display_name||emailBase,
+phone_number:savedPhone,
+phone_verified:false
+})
+.select("id,username,display_name,phone_verified,avatar_url,bio")
+.single();
+
+created=retry.data;
+ce=retry.error;
+}
+
+if(ce)throw ce;
+
+profile=created;
+}
+
+document.getElementById("auth").style.display="none";
+document.getElementById("app").style.display="block";
+
+updateProfileDisplay();
+updateMessagingState();
+
+await loadConversations();
+
+}catch(error){
+console.error("Profile loading error:",error);
+
+document.getElementById("app").style.display="none";
+document.getElementById("auth").style.display="block";
+
+say("Could not open your account: "+error.message);
+
+}finally{
+loadingUserId=null;
+}
+}
+
+/* PROFILE DISPLAY */
 function renderProfilePhoto(){
 const box=document.getElementById("profilePhoto");
 box.innerHTML="";
+
 if(profile?.avatar_url){
 const img=document.createElement("img");
 img.src=profile.avatar_url;
@@ -352,71 +517,68 @@ box.textContent=(profile?.display_name||"O").charAt(0).toUpperCase();
 
 function updateProfileDisplay(){
 if(!profile)return;
-document.getElementById("welcome").textContent="Welcome, "+(profile.display_name||"ORVEX User");
-document.getElementById("profileName").textContent=profile.display_name||"ORVEX User";
-document.getElementById("profileUsername").textContent="@"+(profile.username||"");
-document.getElementById("profileEmail").textContent=currentUser?.email||"";
-document.getElementById("editDisplayName").value=profile.display_name||"";
-document.getElementById("editUsername").value=profile.username||"";
-document.getElementById("editBio").value=profile.bio||"";
+
+document.getElementById("welcome").textContent=
+"Welcome, "+(profile.display_name||"ORVEX User");
+
+document.getElementById("profileName").textContent=
+profile.display_name||"ORVEX User";
+
+document.getElementById("profileUsername").textContent=
+"@"+(profile.username||"");
+
+document.getElementById("profileEmail").textContent=
+currentUser?.email||"";
+
+document.getElementById("editDisplayName").value=
+profile.display_name||"";
+
+document.getElementById("editUsername").value=
+profile.username||"";
+
+document.getElementById("editBio").value=
+profile.bio||"";
+
 document.getElementById("verificationStatus").textContent=
-profile.phone_verified?"Phone verification: Verified":"Phone verification: Not verified";
+profile.phone_verified===true
+?"Phone verification: Verified"
+:"Phone verification: Not verified";
+
 renderProfilePhoto();
 }
 
-async function loadApp(user){
-currentUser=user;
-document.getElementById("auth").style.display="none";
-document.getElementById("app").style.display="block";
+/* KEEP SERVER-SIDE PHONE VERIFICATION SECURITY */
+function updateMessagingState(){
+const verified=profile?.phone_verified===true;
 
-const {data,error}=await db.from("orvex_chat_profiles")
-.select("id,username,display_name,phone_verified,avatar_url,bio")
-.eq("id",user.id).maybeSingle();
+document.getElementById("messageInput").disabled=!verified;
+document.getElementById("sendBtn").disabled=!verified;
 
-if(error){
-document.getElementById("welcome").textContent="Profile error: "+error.message;
-return;
+document.getElementById("sendNotice").textContent=verified
+?"You can send messages."
+:"Phone verification is required before messaging is enabled.";
 }
 
-profile=data;
-
-
-if(!data){
-const base=(user.email||"user").split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g,"").slice(0,14)||"orvexuser";
-
-const savedPhone=user.user_metadata?.phone_number||null;
-
-const {data:created,error:ce}=await db.from("orvex_chat_profiles").insert({
-id:user.id,
-username:base+"_"+user.id.slice(0,6),
-display_name:base,
-phone_number:savedPhone,
-phone_verified:false
-}).select("id,username,display_name,phone_verified,avatar_url,bio").single();
-
-if(ce){
-document.getElementById("welcome").textContent="Profile setup error: "+ce.message;
-return;
-}
-profile=created;
-}
-
-updateProfileDisplay();
-await loadConversations();
-}
-  
-
+/* PROFILE PHOTO UPLOAD */
 document.getElementById("avatarFile").addEventListener("change",async function(){
+
 const file=this.files?.[0];
 if(!file)return;
 
 const message=document.getElementById("profileMessage");
+
+if(!currentUser){
+message.textContent="Please log in first.";
+this.value="";
+return;
+}
 
 if(!file.type.startsWith("image/")){
 message.textContent="Please choose an image file.";
 this.value="";
 return;
 }
+
 if(file.size>5*1024*1024){
 message.textContent="Image is too large. Maximum size is 5 MB.";
 this.value="";
@@ -424,8 +586,12 @@ return;
 }
 
 message.textContent="Uploading your picture...";
+
 try{
-const extension=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");
+const extension=(file.name.split(".").pop()||"jpg")
+.toLowerCase()
+.replace(/[^a-z0-9]/g,"");
+
 const path=currentUser.id+"/"+Date.now()+"."+extension;
 
 const {error:uploadError}=await db.storage
@@ -448,14 +614,24 @@ if(updateError)throw updateError;
 
 profile=updated;
 updateProfileDisplay();
+
 message.textContent="Your profile picture has been updated!";
+
 }catch(error){
 message.textContent="Picture upload failed: "+error.message;
 }
+
 this.value="";
 });
 
+/* REMOVE PROFILE PHOTO */
 async function removePhoto(){
+
+if(!currentUser){
+document.getElementById("profileMessage").textContent="Please log in first.";
+return;
+}
+
 if(!profile?.avatar_url){
 document.getElementById("profileMessage").textContent="You have no profile picture to remove.";
 return;
@@ -468,20 +644,28 @@ const {data,error}=await db.from("orvex_chat_profiles")
 .single();
 
 if(error){
-document.getElementById("profileMessage").textContent="Could not remove picture: "+error.message;
+document.getElementById("profileMessage").textContent=
+"Could not remove picture: "+error.message;
 return;
 }
 
 profile=data;
 updateProfileDisplay();
-document.getElementById("profileMessage").textContent="Profile picture removed.";
+
+document.getElementById("profileMessage").textContent=
+"Profile picture removed.";
 }
 
-document.getElementById("profileForm").addEventListener("submit",async e=>{
+/* SAVE PROFILE */
+document.getElementById("profileForm").addEventListener("submit",async function(e){
+
 e.preventDefault();
+
+if(!currentUser)return;
 
 const btn=document.getElementById("saveProfileBtn");
 const message=document.getElementById("profileMessage");
+
 const displayName=document.getElementById("editDisplayName").value.trim();
 const username=document.getElementById("editUsername").value.trim().toLowerCase();
 const bio=document.getElementById("editBio").value.trim();
@@ -490,6 +674,7 @@ if(!displayName){
 message.textContent="Please enter your display name.";
 return;
 }
+
 if(!/^[a-z0-9_]{3,20}$/.test(username)){
 message.textContent="Username must be 3-20 characters using letters, numbers or underscores.";
 return;
@@ -499,8 +684,8 @@ btn.disabled=true;
 btn.textContent="Saving...";
 
 try{
-const {data,error}=await db.from("orvex_chat_profiles")
-.update({
+const {data,error}=await db.from("orvex_chat_
+ .update({
 display_name:displayName,
 username:username,
 bio:bio
@@ -513,7 +698,9 @@ if(error)throw error;
 
 profile=data;
 updateProfileDisplay();
+
 message.textContent="Your profile has been saved successfully!";
+
 }catch(error){
 message.textContent="Could not save profile: "+error.message;
 }finally{
@@ -522,17 +709,30 @@ btn.textContent="Save changes";
 }
 });
 
+/* NAVIGATION */
 function showScreen(id){
-document.querySelectorAll(".screen").forEach(x=>x.classList.remove("active"));
+
+document.querySelectorAll(".screen").forEach(screen=>{
+screen.classList.remove("active");
+});
+
 document.getElementById(id).classList.add("active");
-document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.screen===id));
+
+document.querySelectorAll(".nav button").forEach(button=>{
+button.classList.toggle("active",button.dataset.screen===id);
+});
+
 if(id==="chats")loadConversations();
 }
 
+/* LOAD CONVERSATIONS */
 async function loadConversations(){
+
 if(!currentUser)return;
+
 const status=document.getElementById("chatStatus");
 const list=document.getElementById("chatList");
+
 status.textContent="Loading conversations...";
 list.innerHTML="";
 
@@ -540,444 +740,472 @@ const {data:members,error:me}=await db.from("orvex_chat_participants")
 .select("conversation_id")
 .eq("user_id",currentUser.id);
 
-if(me){status.textContent="Could not load chats: "+me.message;return;}
-if(!members||members.length===0){
-status.textContent="No conversations yet. Find Friends will help you start one.";
+if(me){
+status.textContent="Could not load chats: "+me.message;
 return;
 }
 
-const ids=[...new Set(members.map(x=>x.conversation_id))];
+if(!members||members.length===0){
+status.textContent="No conversations yet. Use Find Friends to start one.";
+return;
+}
+
+const ids=[...new Set(members.map(item=>item.conversation_id))];
+
 const {data:conversations,error}=await db.from("orvex_chat_conversations")
 .select("id,title,is_group,created_at")
 .in("id",ids)
 .order("created_at",{ascending:false});
 
-if(error){status.textContent="Could not load conversations: "+error.message;return;}
+if(error){
+status.textContent="Could not load conversations: "+error.message;
+return;
+}
 
 status.textContent=conversations.length+" conversation(s)";
 
-for(const c of conversations){
+for(const conversation of conversations){
+
 const item=document.createElement("div");
 item.className="chatitem";
+
 const avatar=document.createElement("div");
 avatar.className="avatar";
-avatar.textContent=(c.title||"O").charAt(0).toUpperCase();
+avatar.textContent=(conversation.title||"O").charAt(0).toUpperCase();
 
 const info=document.createElement("div");
 info.className="info";
+
 const name=document.createElement("strong");
-name.textContent=c.title||"ORVEX conversation";
+name.textContent=conversation.title||"ORVEX conversation";
 const desc=document.createElement("p");
-desc.textContent=c.is_group?"Group conversation":"Private conversation";
+desc.textContent=conversation.is_group?"Group conversation":"Private conversation";
 
 info.append(name,desc);
 item.append(avatar,info);
-item.onclick=()=>openConversation(c);
-list.append(item);
+
+item.addEventListener("click",()=>openConversation(conversation));
+
+list.appendChild(item);
 }
 }
 
-async function openConversation(c){
-currentConversation=c;
+/* OPEN CONVERSATION */
+async function openConversation(conversation){
+
+currentConversation=conversation;
+
 document.getElementById("chatWindow").style.display="block";
-document.getElementById("chatTitle").textContent=c.title||"ORVEX conversation";
-document.getElementById("chatAvatar").textContent=(c.title||"O").charAt(0).toUpperCase();
+document.getElementById("chatTitle").textContent=
+conversation.title||"ORVEX conversation";
+
+document.getElementById("chatAvatar").textContent=
+(conversation.title||"O").charAt(0).toUpperCase();
+
 document.getElementById("messages").innerHTML="";
+
 await loadMessages();
 
-if(messageChannel)await db.removeChannel(messageChannel);
+if(messageChannel){
+await db.removeChannel(messageChannel);
+messageChannel=null;
+}
 
-messageChannel=db.channel("orvex-chat-"+c.id)
+messageChannel=db.channel("orvex-chat-"+conversation.id)
 .on("postgres_changes",{
-event:"INSERT",schema:"public",table:"orvex_chat_messages",
-filter:"conversation_id=eq."+c.id
+event:"INSERT",
+schema:"public",
+table:"orvex_chat_messages",
+filter:"conversation_id=eq."+conversation.id
 },payload=>{
-if(currentConversation?.id===c.id)addMessage(payload.new);
-}).subscribe();
+if(currentConversation?.id===conversation.id){
+addMessage(payload.new);
+}
+})
+.subscribe();
 }
 
+/* START A DIRECT CHAT */
 async function openFriendChat(user){
-  try{
-    const {data, error} = await db.rpc(
-      "orvex_chat_start_direct",
-      {p_other_user: user.id}
-    );
 
-    if(error) throw error;
+try{
+const {data,error}=await db.rpc(
+"orvex_chat_start_direct",
+{p_other_user:user.id}
+);
 
-    await openConversation({
-      id: data,
-      title: user.display_name || user.username || "ORVEX conversation"
-    });
+if(error)throw error;
 
-    document.getElementById("friendResults").textContent =
-      "Private conversation opened.";
+await openConversation({
+id:data,
+title:user.display_name||user.username||"ORVEX conversation"
+});
 
-  }catch(error){
-    console.error(error);
-    alert("Could not open chat: " + error.message);
-  }
-  }
-  
-async function syncPhoneContacts(){
-  const results=document.getElementById("contactResults");
+document.getElementById("friendResults").textContent=
+"Private conversation opened.";
 
-  if(!currentUser){
-    results.textContent="Please log in first.";
-    return;
-  }
+showScreen("chats");
 
-  if(!("contacts" in navigator) || !navigator.contacts.select){
-    results.textContent="Your browser does not support contact picking. Try Chrome on Android.";
-    return;
-  }
-
-  try{
-    results.textContent="Opening your phone contacts...";
-
-    const contacts=await navigator.contacts.select(
-      ["name","tel"],
-      {multiple:true}
-    );
-
-    if(!contacts.length){
-      results.textContent="No contacts selected.";
-      return;
-    }
-
-    results.textContent="Checking selected contacts...";
-
-    const found=new Map();
-    let checked=0;
-
-    for(const contact of contacts){
-      for(const rawNumber of (contact.tel||[])){
-        let number=rawNumber.replace(/[^\d+]/g,"");
-
-        if(/^0\d{10}$/.test(number)){
-          number="+234"+number.slice(1);
-        }else if(/^234\d{10}$/.test(number)){
-          number="+"+number;
-        }
-
-        if(!/^\+[1-9]\d{7,14}$/.test(number))continue;
-
-        const bytes=new TextEncoder().encode(number);
-        const digest=await crypto.subtle.digest("SHA-256",bytes);
-        const hash=Array.from(new Uint8Array(digest))
-          .map(b=>b.toString(16).padStart(2,"0"))
-          .join("");
-
-        const {data,error}=await db.rpc(
-          "orvex_chat_find_contact",
-          {p_phone_hash:hash}
-        );
-
-        if(error)throw error;
-
-        checked++;
-
-        for(const user of (data||[])){
-          found.set(user.id,user);
-        }
-      }
-    }
-
-    results.innerHTML="";
-
-    if(found.size===0){
-      results.textContent=
-        "Checked "+checked+" phone number(s). No verified ORVEX CHAT matches found yet.";
-      return;
-    }
-
-    for(const user of found.values()){
-      const card=document.createElement("div");
-      card.className="chatitem";
-
-async function syncPhoneContacts(){
-  const results=document.getElementById("contactResults");
-
-  if(!currentUser){
-    results.textContent="Please log in first.";
-    return;
-  }
-
-  if(!navigator.contacts || !navigator.contacts.select){
-    results.textContent="Contact picker is not supported in this browser. Try Chrome on Android.";
-    return;
-  }
-
-  try{
-    results.textContent="Opening your phone contacts...";
-
-    const contacts=await navigator.contacts.select(
-      ["name","tel"],
-      {multiple:true}
-    );
-
-    if(!contacts.length){
-      results.textContent="No contacts selected.";
-      return;
-    }
-
-    results.textContent="Checking contacts...";
-
-    const found=new Map();
-    let checked=0;
-
-    for(const contact of contacts){
-      for(const rawNumber of (contact.tel||[])){
-        let number=rawNumber.replace(/[^\d+]/g,"");
-
-        if(/^0\d{10}$/.test(number)){
-          number="+234"+number.slice(1);
-        }else if(/^234\d{10}$/.test(number)){
-          number="+"+number;
-        }
-
-        if(!/^\+[1-9]\d{7,14}$/.test(number))continue;
-
-        const digest=await crypto.subtle.digest(
-          "SHA-256",
-          new TextEncoder().encode(number)
-        );
-
-        const hash=Array.from(new Uint8Array(digest))
-          .map(b=>b.toString(16).padStart(2,"0"))
-          .join("");
-
-        const {data,error}=await db.rpc(
-          "orvex_chat_find_contact",
-          {p_phone_hash:hash}
-        );
-
-        if(error)throw error;
-
-        checked++;
-
-        for(const user of (data||[])){
-          found.set(user.id,user);
-        }
-      }
-    }
-
-    results.innerHTML="";
-
-    if(found.size===0){
-      results.textContent="Checked "+checked+" numbers. No verified ORVEX CHAT friends found.";
-      return;
-    }
-
-    const heading=document.createElement("p");
-    heading.className="muted";
-    heading.textContent="Found "+found.size+" ORVEX CHAT friend(s).";
-    results.appendChild(heading);
-
-    for(const user of found.values()){
-      const card=document.createElement("div");
-      card.className="chatitem";
-
-      const info=document.createElement("div");
-      info.className="info";
-
-      const name=document.createElement("strong");
-      name.textContent=user.display_name||user.username;
-
-      const username=document.createElement("p");
-      username.textContent="@"+user.username;
-
-      const button=document.createElement("button");
-      button.className="primary";
-      button.textContent="Message";
-      button.onclick=()=>openFriendChat(user);
-
-      info.append(name,username);
-      card.append(info,button);
-      results.appendChild(card);
-    }
-
-  }catch(error){
-    console.error(error);
-    results.textContent="Contact sync failed: "+error.message;
-  }
+}catch(error){
+console.error(error);
+alert("Could not open chat: "+error.message);
 }
-  
-  
+}
+
+/* LOAD MESSAGES */
 async function loadMessages(){
+
+if(!currentConversation)return;
+
 const {data,error}=await db.from("orvex_chat_messages")
 .select("id,sender_id,content,created_at")
 .eq("conversation_id",currentConversation.id)
 .order("created_at",{ascending:true});
 
 if(error){
-document.getElementById("sendNotice").textContent="Could not load messages: "+error.message;
+document.getElementById("sendNotice").textContent=
+"Could not load messages: "+error.message;
 return;
 }
-for(const m of data||[])addMessage(m);
+
+document.getElementById("messages").innerHTML="";
+
+for(const message of data||[]){
+addMessage(message);
+}
 }
 
-function addMessage(m){
+/* DISPLAY MESSAGE */
+function addMessage(message){
+
 const box=document.createElement("div");
-box.className="bubble"+(m.sender_id===currentUser.id?" mine":"");
+
+box.className="bubble"+
+(message.sender_id===currentUser?.id?" mine":"");
+
 const content=document.createElement("div");
-content.textContent=m.content;
+content.textContent=message.content;
+
 const time=document.createElement("time");
-time.textContent=m.created_at?new Date(m.created_at).toLocaleString():"";
+time.textContent=message.created_at
+?new Date(message.created_at).toLocaleString()
+:"";
+
 box.append(content,time);
+
 const area=document.getElementById("messages");
-area.append(box);
+area.appendChild(box);
 area.scrollTop=area.scrollHeight;
 }
 
-
+/* SEND MESSAGE */
 async function sendMessage(){
-  const notice = document.getElementById("sendNotice");
 
-  if(!currentUser){
-    notice.textContent = "Please log in first.";
-    return;
-  }
+const notice=document.getElementById("sendNotice");
 
-  if(!currentConversation){
-    notice.textContent = "Open a conversation first.";
-    return;
-  }
+if(!currentUser){
+notice.textContent="Please log in first.";
+return;
+}
 
-  if(!profile || profile.phone_verified !== true){
-    notice.textContent =
-      "Messaging is locked. Verify your phone number before sending messages.";
-    return;
-  }
+if(!currentConversation){
+notice.textContent="Open a conversation first.";
+return;
+}
 
-  const input = document.getElementById("messageInput");
-  const content = input.value.trim();
+if(!profile||profile.phone_verified!==true){
+notice.textContent="Messaging is locked. Verify your phone number before sending messages.";
+return;
+}
 
-  if(!content){
-    notice.textContent = "Write a message first.";
-    return;
-  }
+const input=document.getElementById("messageInput");
+const content=input.value.trim();
 
-  notice.textContent = "Sending...";
+if(!content){
+notice.textContent="Write a message first.";
+return;
+}
 
-  const {error} = await db
-    .from("orvex_chat_messages")
-    .insert({
-      conversation_id: currentConversation.id,
-      sender_id: currentUser.id,
-      content: content,
-      message_type: "text"
-    });
+notice.textContent="Sending...";
 
-  if(error){
-    notice.textContent = "Message failed: " + error.message;
-    return;
-  }
+const {error}=await db.from("orvex_chat_messages")
+.insert({
+conversation_id:currentConversation.id,
+sender_id:currentUser.id,
+content:content,
+message_type:"text"
+});
 
-  input.value = "";
-  notice.textContent = "";
-  }
-      
+if(error){
+notice.textContent="Message failed: "+error.message;
+return;
+}
+
+input.value="";
+notice.textContent="";
+}
+
+/* CLOSE CHAT */
 function closeChat(){
+
 document.getElementById("chatWindow").style.display="none";
 currentConversation=null;
-if(messageChannel){db.removeChannel(messageChannel);messageChannel=null;}
+
+if(messageChannel){
+db.removeChannel(messageChannel);
+messageChannel=null;
+}
 }
 
-
-
+/* SEARCH USERS */
 async function searchFriends(){
-  const results = document.getElementById("friendResults");
-  const input = document.getElementById("friendSearch");
-  const query = input.value.trim();
 
-  if(!query){
-    results.textContent = "Enter a username to find someone.";
-    return;
-  }
+const results=document.getElementById("friendResults");
+const input=document.getElementById("friendSearch");
+const query=input.value.trim();
 
-  results.textContent = "Searching ORVEX CHAT users...";
-
-  try{
-    const {data, error} = await db.rpc(
-      "orvex_chat_search_users",
-      {p_username: query}
-    );
-
-    if(error) throw error;
-
-    results.innerHTML = "";
-
-    if(!data || data.length === 0){
-      results.textContent = "No ORVEX CHAT users found.";
-      return;
-    }
-
-    data.forEach(user => {
-      const card = document.createElement("div");
-      card.className = "friend-card";
-      card.style.cursor = "pointer";
-      card.style.padding = "15px";
-      card.style.margin = "10px 0";
-      card.style.borderRadius = "12px";
-      card.style.border = "1px solid #777";
-
-      const name = document.createElement("strong");
-      name.textContent = user.display_name || user.username;
-
-      const username = document.createElement("p");
-      username.textContent = "@" + user.username;
-
-      const bio = document.createElement("p");
-      bio.textContent = user.bio || "Available on ORVEX CHAT";
-
-      const chatButton = document.createElement("button");
-      chatButton.textContent = "Message";
-      chatButton.type = "button";
-      chatButton.addEventListener("click", () => openFriendChat(user));
-
-      card.append(name, username, bio, chatButton);
-
-      if(user.avatar_url){
-        const avatar = document.createElement("img");
-        avatar.src = user.avatar_url;
-        avatar.width = 55;
-        avatar.height = 55;
-        avatar.style.borderRadius = "50%";
-        card.prepend(avatar);
-      }
-
-      results.appendChild(card);
-    });
-
-  }catch(error){
-    console.error(error);
-    results.textContent = "Search failed: " + error.message;
-  }
+if(!query){
+results.textContent="Enter a username to find someone.";
+return;
 }
-    
-  
 
+if(!currentUser){
+results.textContent="Please log in first.";
+return;
+}
+results.textContent="Searching ORVEX CHAT users...";
+
+try{
+const {data,error}=await db.rpc(
+"orvex_chat_search_users",
+{p_username:query}
+);
+
+if(error)throw error;
+
+results.innerHTML="";
+
+if(!data||data.length===0){
+results.textContent="No ORVEX CHAT users found.";
+return;
+}
+
+data.forEach(user=>{
+
+const card=document.createElement("div");
+card.className="friend-card";
+
+const info=document.createElement("div");
+info.className="info";
+
+const name=document.createElement("strong");
+name.textContent=user.display_name||user.username;
+
+const username=document.createElement("p");
+username.textContent="@"+user.username;
+
+const bio=document.createElement("p");
+bio.textContent=user.bio||"Available on ORVEX CHAT";
+
+const chatButton=document.createElement("button");
+chatButton.type="button";
+chatButton.className="primary";
+chatButton.textContent="Message";
+chatButton.addEventListener("click",()=>openFriendChat(user));
+
+info.append(name,username,bio);
+card.append(info,chatButton);
+
+if(user.avatar_url){
+const avatar=document.createElement("img");
+avatar.src=user.avatar_url;
+avatar.alt="Profile picture";
+card.prepend(avatar);
+}
+
+results.appendChild(card);
+});
+
+}catch(error){
+console.error(error);
+results.textContent="Search failed: "+error.message;
+}
+}
+
+/* PHONE CONTACT SYNC */
+async function syncPhoneContacts(){
+
+const results=document.getElementById("contactResults");
+
+if(!currentUser){
+results.textContent="Please log in first.";
+return;
+}
+
+if(!navigator.contacts||!navigator.contacts.select){
+results.textContent="Contact picker is not supported in this browser. Try a compatible browser on Android.";
+return;
+}
+
+try{
+results.textContent="Opening your phone contacts...";
+
+const contacts=await navigator.contacts.select(
+["name","tel"],
+{multiple:true}
+);
+
+if(!contacts.length){
+results.textContent="No contacts selected.";
+return;
+}
+
+results.textContent="Checking selected contacts...";
+
+const found=new Map();
+let checked=0;
+
+for(const contact of contacts){
+
+for(const rawNumber of (contact.tel||[])){
+
+let number=rawNumber.replace(/[^\d+]/g,"");
+
+if(/^0\d{10}$/.test(number)){
+number="+234"+number.slice(1);
+}else if(/^234\d{10}$/.test(number)){
+number="+"+number;
+}
+
+if(!/^\+[1-9]\d{7,14}$/.test(number))continue;
+
+const digest=await crypto.subtle.digest(
+"SHA-256",
+new TextEncoder().encode(number)
+);
+
+const hash=Array.from(new Uint8Array(digest))
+.map(byte=>byte.toString(16).padStart(2,"0"))
+.join("");
+
+const {data,error}=await db.rpc(
+"orvex_chat_find_contact",
+{p_phone_hash:hash}
+);
+
+if(error)throw error;
+
+checked++;
+
+for(const user of (data||[])){
+found.set(user.id,user);
+}
+}
+}
+
+results.innerHTML="";
+
+if(found.size===0){
+results.textContent=
+"Checked "+checked+" numbers. No verified ORVEX CHAT matches found.";
+return;
+}
+
+const heading=document.createElement("p");
+heading.className="muted";
+heading.textContent="Found "+found.size+" ORVEX CHAT friend(s).";
+results.appendChild(heading);
+
+for(const user of found.values()){
+
+const card=document.createElement("div");
+card.className="chatitem";
+
+const info=document.createElement("div");
+info.className="info";
+
+const name=document.createElement("strong");
+name.textContent=user.display_name||user.username;
+
+const username=document.createElement("p");
+username.textContent="@"+user.username;
+
+const button=document.createElement("button");
+button.type="button";
+button.className="primary";
+button.textContent="Message";
+button.addEventListener("click",()=>openFriendChat(user));
+
+info.append(name,username);
+card.append(info,button);
+results.appendChild(card);
+}
+
+}catch(error){
+console.error(error);
+results.textContent="Contact sync failed: "+error.message;
+}
+}
+
+/* LOG OUT */
 async function logout(){
-if(messageChannel)await db.removeChannel(messageChannel);
+
+if(messageChannel){
+await db.removeChannel(messageChannel);
+messageChannel=null;
+}
+
 await db.auth.signOut();
+
 currentUser=null;
 profile=null;
 currentConversation=null;
+
 document.getElementById("app").style.display="none";
 document.getElementById("auth").style.display="block";
 document.getElementById("authForm").reset();
+
+showMode("login");
+say("You have logged out.");
 }
 
+/* AUTH SESSION RESTORE */
 db.auth.onAuthStateChange((event,session)=>{
+
 if(event==="SIGNED_IN"&&session?.user&&!currentUser){
-setTimeout(()=>loadApp(session.user),0);
+setTimeout(()=>{
+if(!currentUser)loadApp(session.user);
+},0);
+}
+
+if(event==="SIGNED_OUT"){
+currentUser=null;
+profile=null;
+currentConversation=null;
 }
 });
-  (async()=>{
-const {data}=await db.auth.getSession();
-if(data.session)await loadApp(data.session.user);
+
+/* CHECK EXISTING SESSION */
+(async function(){
+
+try{
+const {data,error}=await db.auth.getSession();
+
+if(error)throw error;
+
+if(data.session?.user){
+await loadApp(data.session.user);
+}
+
+}catch(error){
+console.error("Session restore error:",error);
+say("Could not restore your session: "+error.message);
+}
+
 })();
 </script>
+
 </body>
 </html>
+  
+  
