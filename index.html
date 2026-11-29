@@ -358,10 +358,18 @@ return;
 
 profile=data;
 
+
 if(!data){
 const base=(user.email||"user").split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g,"").slice(0,14)||"orvexuser";
+
+const savedPhone=user.user_metadata?.phone_number||null;
+
 const {data:created,error:ce}=await db.from("orvex_chat_profiles").insert({
-id:user.id,username:base+"_"+user.id.slice(0,6),display_name:base
+id:user.id,
+username:base+"_"+user.id.slice(0,6),
+display_name:base,
+phone_number:savedPhone,
+phone_verified:false
 }).select("id,username,display_name,phone_verified,avatar_url,bio").single();
 
 if(ce){
@@ -374,6 +382,7 @@ profile=created;
 updateProfileDisplay();
 await loadConversations();
 }
+  
 
 document.getElementById("avatarFile").addEventListener("change",async function(){
 const file=this.files?.[0];
