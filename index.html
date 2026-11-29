@@ -104,12 +104,19 @@ footer{text-align:center;color:#667780;font-size:11px;padding:22px}
       <div id="messages"></div><div id="sendNotice" class="notice">Checking messaging access...</div>
       <div id="verificationLock" class="lock-note hidden"></div>
       
+
 <div class="sendrow">
   <button type="button" id="photoBtn" onclick="document.getElementById('photoInput').click()">📷</button>
+
   <input type="file" id="photoInput" accept="image/*" hidden onchange="sendPhoto(event)">
+
+  <button type="button" id="voiceBtn" disabled onclick="toggleVoiceRecording()">🎙️</button>
+
   <input id="messageInput" placeholder="Message" disabled>
+
   <button class="primary" type="button" id="sendBtn" disabled onclick="sendMessage()">Send</button>
 </div>
+      
       
     </div>
   </div>
