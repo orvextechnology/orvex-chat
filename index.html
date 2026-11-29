@@ -739,6 +739,72 @@ async function toggleVoiceRecording() {
     button.textContent = "🎙️";
   }
 }
+
+async function uploadVoiceNote(audioBlob) {
+  const notice = document.getElementById("sendNotice");
+  const button = document.getElementById("voiceBtn");
+
+  if (!currentUser || !currentConversation) return;
+
+  if (audioBlob.size > 10 * 1024 * 1024) {
+    notice.textContent = "Voice note is too large (maximum 10 MB).";
+    return;
+  }
+
+  button.disabled = true;
+  notice.textContent = "Uploading voice note...";
+
+  let uploadedPath = null;
+
+  try {
+    const extension = audioBlob.type.includes("ogg") ? "ogg" : "webm";
+
+    const path = currentUser.id + "/" +
+      currentConversation.id + "/" +
+      crypto.randomUUID() + "." + extension;
+
+    const { error: uploadError } = await db.storage
+      .from("orvex-chat-media")
+      .upload(path, audioBlob, {
+        contentType: audioBlob.type,
+        upsert: false
+      });
+
+    if (uploadError) throw uploadError;
+
+    uploadedPath = path;
+
+    const { data } = db.storage
+      .from("orvex-chat-media")
+      .getPublicUrl(path);
+
+    const { error: messageError } = await db
+      .from("orvex_chat_messages")
+      .insert({
+        conversation_id: currentConversation.id,
+        sender_id: currentUser.id,
+        content: "",
+        message_type: "audio",
+        media_url: data.publicUrl
+      });
+
+    if (messageError) throw messageError;
+
+    notice.textContent = "Voice note sent.";
+
+  } catch (error) {
+    if (uploadedPath) {
+      await db.storage
+        .from("orvex-chat-media")
+        .remove([uploadedPath]);
+    }
+
+    notice.textContent = "Voice note failed: " + error.message;
+
+  } finally {
+    button.disabled = false;
+  }
+      }
   
 document.getElementById("messageInput").addEventListener("keydown", function(event) {
   if (event.key === "Enter" && !event.shiftKey) {
