@@ -358,6 +358,7 @@ function updateProfileDisplay() {
 
 
 
+
 function updateComposerAccess() {
   const loggedIn = !!currentUser;
 
@@ -365,6 +366,7 @@ function updateComposerAccess() {
   const button = document.getElementById("sendBtn");
   const photoButton = document.getElementById("photoBtn");
   const voiceButton = document.getElementById("voiceBtn");
+  const stickerButton = document.getElementById("stickerBtn");
   const lock = document.getElementById("verificationLock");
   const notice = document.getElementById("sendNotice");
 
@@ -372,13 +374,11 @@ function updateComposerAccess() {
 
   input.disabled = !loggedIn;
   button.disabled = !loggedIn;
-  
-  if (photoButton) {
-    photoButton.disabled = !loggedIn;
-  }
-  if (voiceButton) {
-  voiceButton.disabled = !loggedIn;
-  }
+
+  if (photoButton) photoButton.disabled = !loggedIn;
+  if (voiceButton) voiceButton.disabled = !loggedIn;
+  if (stickerButton) stickerButton.disabled = !loggedIn;
+
   input.placeholder = loggedIn
     ? "Message"
     : "Log in to send messages";
@@ -387,6 +387,7 @@ function updateComposerAccess() {
     ? "You can send messages."
     : "Please log in to send messages.";
 }
+  
   
 
 async function loadApp(user) {
