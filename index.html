@@ -148,16 +148,42 @@ footer{text-align:center;color:#667780;font-size:11px;padding:22px}
     </div>
   </div>
   <div id="updates" class="screen">
+  <div id="updates" class="screen">
   <div class="card">
-    <h2>Status updates</h2>
-    <p class="muted">Share photos and videos with your ORVEX friends.</p>
-    <button class="primary wide" type="button" onclick="alert('Status sharing is coming soon!')">＋ Add status</button>
+    <h2>My status</h2>
+    <p class="muted">Share a photo or video with your friends.</p>
+
+    <input
+      type="file"
+      id="statusFile"
+      accept="image/*,video/*"
+    >
+
+    <textarea
+      id="statusCaption"
+      placeholder="Add a caption..."
+      maxlength="500"
+    ></textarea>
+
+    <button
+      class="primary wide"
+      type="button"
+      id="postStatusBtn"
+      onclick="postStatus()"
+    >
+      Share status
+    </button>
+
+    <p id="statusNotice" class="notice"></p>
   </div>
+
   <div class="card">
     <h2>Recent updates</h2>
-    <p class="empty">No status updates yet.</p>
+    <div id="statusList">
+      <p class="empty">Loading updates...</p>
+    </div>
   </div>
-</div>
+  </div>
 
 <div id="calls" class="screen">
   <div class="card">
@@ -413,6 +439,7 @@ function showScreen(id) {
   const target=document.getElementById(id);if(target)target.classList.add("active");
   document.querySelectorAll(".nav button").forEach(button=>button.classList.toggle("active",button.dataset.screen===id));
   if(id==="chats")loadConversations();
+  if(id==="updates")loadStatuses();
 }
 
 async function loadConversations() {
@@ -1012,6 +1039,156 @@ if ("serviceWorker" in navigator) {
       .catch(error => console.error("Service worker error:", error));
   });
 }
+  async function postStatus() {
+  const fileInput = document.getElementById("statusFile");
+  const captionInput = document.getElementById("statusCaption");
+  const button = document.getElementById("postStatusBtn");
+  const notice = document.getElementById("statusNotice");
+
+  const file = fileInput.files[0];
+
+  if (!currentUser) {
+    notice.textContent = "Please log in first.";
+    return;
+  }
+
+  if (!file) {
+    notice.textContent = "Choose a photo or video first.";
+    return;
+  }
+
+  if (!file.type.startsWith("image/") &&
+      !file.type.startsWith("video/")) {
+    notice.textContent = "Choose an image or video.";
+    return;
+  }
+
+  if (file.size > 20 * 1024 * 1024) {
+    notice.textContent = "Maximum file size is 20 MB.";
+    return;
+  }
+
+  button.disabled = true;
+  notice.textContent = "Uploading your status...";
+
+  let uploadedPath = null;
+
+  try {
+    const extension =
+      file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "") || "file";
+
+    const path = currentUser.id + "/" +
+      crypto.randomUUID() + "." + extension;
+
+    const { error: uploadError } = await db.storage
+      .from("orvex-chat-status")
+      .upload(path, file, {
+        contentType: file.type,
+        upsert: false
+      });
+
+    if (uploadError) throw uploadError;
+
+    uploadedPath = path;
+
+    const { data: urlData } = db.storage
+      .from("orvex-chat-status")
+      .getPublicUrl(path);
+
+    const { error: insertError } = await db
+      .from("orvex_chat_status")
+      .insert({
+        user_id: currentUser.id,
+        media_url: urlData.publicUrl,
+        media_type: file.type.startsWith("video/") ? "video" : "image",
+        caption: captionInput.value.trim()
+      });
+
+    if (insertError) throw insertError;
+
+    fileInput.value = "";
+    captionInput.value = "";
+    notice.textContent = "Your status was shared successfully.";
+
+    await loadStatuses();
+
+  } catch (error) {
+    if (uploadedPath) {
+      await db.storage.from("orvex-chat-status").remove([uploadedPath]);
+    }
+
+    notice.textContent = "Status failed: " + error.message;
+
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function loadStatuses() {
+  const list = document.getElementById("statusList");
+
+  if (!currentUser) {
+    list.textContent = "Log in to view updates.";
+    return;
+  }
+
+  list.textContent = "Loading updates...";
+
+  const { data, error } = await db
+    .from("orvex_chat_status")
+    .select("id,user_id,media_url,media_type,caption,created_at")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    list.textContent = "Could not load updates: " + error.message;
+    return;
+  }
+
+  list.innerHTML = "";
+
+  if (!data || data.length === 0) {
+    list.textContent = "No status updates yet.";
+    return;
+  }
+
+  data.forEach(status => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    if (status.media_type === "video") {
+      const video = document.createElement("video");
+      video.src = status.media_url;
+      video.controls = true;
+      video.preload = "metadata";
+      video.style.width = "100%";
+      video.style.maxHeight = "400px";
+      card.appendChild(video);
+    } else {
+      const image = document.createElement("img");
+      image.src = status.media_url;
+      image.alt = "Status update";
+      image.loading = "lazy";
+      image.style.width = "100%";
+      image.style.maxHeight = "400px";
+      image.style.objectFit = "contain";
+      card.appendChild(image);
+    }
+
+    if (status.caption) {
+      const caption = document.createElement("p");
+      caption.textContent = status.caption;
+      caption.style.marginTop = "10px";
+      card.appendChild(caption);
+    }
+
+    const time = document.createElement("p");
+    time.className = "muted";
+    time.textContent = new Date(status.created_at).toLocaleString();
+    card.appendChild(time);
+
+    list.appendChild(card);
+  });
+                                    }
 </script>
   
 </body>
