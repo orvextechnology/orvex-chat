@@ -443,28 +443,67 @@ async function syncPhoneContacts() {
   finally{button.disabled=false;button.textContent="Sync my contacts";}
 }
 
+
 async function sendMessage() {
-  const notice=document.getElementById("sendNotice");
-  if(!currentUser||!currentConversation){notice.textContent="Open a conversation first.";return;}
-  if(!profile||profile.phone_verified!==true){updateComposerAccess();return;}
-  const input=document.getElementById("messageInput"),content=input.value.trim();
-  if(!content){notice.textContent="Write a message first.";return;}
-  const button=document.getElementById("sendBtn");button.disabled=true;notice.textContent="Sending...";
+  const notice = document.getElementById("sendNotice");
+
+  if (!currentUser || !currentConversation) {
+    notice.textContent = "Open a conversation first.";
+    return;
+  }
+
+  const input = document.getElementById("messageInput");
+  const content = input.value.trim();
+
+  if (!content) {
+    notice.textContent = "Write a message first.";
+    return;
+  }
+
+  const button = document.getElementById("sendBtn");
+  button.disabled = true;
+  notice.textContent = "Sending...";
+
   try {
-    const {error}=await db.from("orvex_chat_messages").insert({conversation_id:currentConversation.id,sender_id:currentUser.id,content,message_type:"text"});
-    if(error)throw error;input.value="";notice.textContent="Message sent.";
-  } catch(error){notice.textContent="Message failed: "+error.message;}
-  finally{button.disabled=!(profile&&profile.phone_verified===true);}
+    const { error } = await db
+      .from("orvex_chat_messages")
+      .insert({
+        conversation_id: currentConversation.id,
+        sender_id: currentUser.id,
+        content: content,
+        message_type: "text"
+      });
+
+    if (error) throw error;
+
+    input.value = "";
+    notice.textContent = "Message sent.";
+
+  } catch (error) {
+    notice.textContent = "Message failed: " + error.message;
+
+  } finally {
+    button.disabled = false;
+  }
 }
 
-document.getElementById("messageInput").addEventListener("keydown",function(event){
-  if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();sendMessage();}
+document.getElementById("messageInput").addEventListener("keydown", function(event) {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    sendMessage();
+  }
 });
 
 function closeChat() {
-  document.getElementById("chatWindow").style.display="none";currentConversation=null;
-  if(messageChannel){db.removeChannel(messageChannel);messageChannel=null;}
-}
+  document.getElementById("chatWindow").style.display = "none";
+  currentConversation = null;
+
+  if (messageChannel) {
+    db.removeChannel(messageChannel);
+    messageChannel = null;
+  }
+      }
+  
 
 async function logout() {
   try {
