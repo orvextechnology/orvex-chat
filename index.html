@@ -500,13 +500,31 @@ async function loadMessages() {
 
 
 
+
 function addMessage(message) {
   const box = document.createElement("div");
 
   box.className = "bubble" +
     (message.sender_id === currentUser.id ? " mine" : "");
 
-  if (message.message_type === "image" && message.media_url) {
+  if (
+    message.message_type === "sticker" &&
+    message.media_url
+  ) {
+    const sticker = document.createElement("img");
+    sticker.src = message.media_url;
+    sticker.alt = "Sticker";
+    sticker.loading = "lazy";
+    sticker.style.width = "150px";
+    sticker.style.maxWidth = "100%";
+    sticker.style.height = "150px";
+    sticker.style.objectFit = "contain";
+    sticker.style.display = "block";
+    box.style.background = "transparent";
+    box.style.border = "0";
+    box.appendChild(sticker);
+
+  } else if (message.message_type === "image" && message.media_url) {
     const image = document.createElement("img");
     image.src = message.media_url;
     image.alt = "Shared image";
@@ -515,7 +533,6 @@ function addMessage(message) {
     image.style.maxHeight = "300px";
     image.style.borderRadius = "12px";
     image.style.display = "block";
-
     box.appendChild(image);
 
   } else if (message.message_type === "audio" && message.media_url) {
@@ -524,7 +541,6 @@ function addMessage(message) {
     audio.controls = true;
     audio.preload = "metadata";
     audio.style.maxWidth = "100%";
-
     box.appendChild(audio);
 
   } else {
@@ -543,7 +559,8 @@ function addMessage(message) {
   const area = document.getElementById("messages");
   area.appendChild(box);
   area.scrollTop = area.scrollHeight;
-    }
+      }
+  
     
   
 
