@@ -392,12 +392,42 @@ async function loadMessages() {
   document.getElementById("messages").innerHTML="";for(const message of data||[])addMessage(message);
 }
 
+
 function addMessage(message) {
-  const box=document.createElement("div");box.className="bubble"+(message.sender_id===currentUser.id?" mine":"");
-  const content=document.createElement("div");content.textContent=message.content;
-  const time=document.createElement("time");time.textContent=message.created_at?new Date(message.created_at).toLocaleString():"";
-  box.append(content,time);const area=document.getElementById("messages");area.appendChild(box);area.scrollTop=area.scrollHeight;
+  const box = document.createElement("div");
+
+  box.className = "bubble" +
+    (message.sender_id === currentUser.id ? " mine" : "");
+
+  if (message.message_type === "image" && message.media_url) {
+    const image = document.createElement("img");
+    image.src = message.media_url;
+    image.alt = "Shared image";
+    image.loading = "lazy";
+    image.style.maxWidth = "100%";
+    image.style.maxHeight = "300px";
+    image.style.borderRadius = "12px";
+    image.style.display = "block";
+
+    box.appendChild(image);
+  } else {
+    const content = document.createElement("div");
+    content.textContent = message.content || "";
+    box.appendChild(content);
+  }
+
+  const time = document.createElement("time");
+  time.textContent = message.created_at
+    ? new Date(message.created_at).toLocaleString()
+    : "";
+
+  box.appendChild(time);
+
+  const area = document.getElementById("messages");
+  area.appendChild(box);
+  area.scrollTop = area.scrollHeight;
 }
+  
 
 async function openFriendChat(user) {
   if(!currentUser){alert("Please log in first.");return;}
