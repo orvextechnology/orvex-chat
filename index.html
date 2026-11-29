@@ -1228,7 +1228,42 @@ async function loadStatuses() {
 
     list.appendChild(card);
   });
-                                    }
+  
+function toggleStickerPicker() {
+  const picker = document.getElementById("stickerPicker");
+  picker.classList.toggle("hidden");
+}
+
+async function sendSticker(emoji) {
+  if (!currentUser || !currentConversation) {
+    document.getElementById("sendNotice").textContent =
+      "Open a conversation first.";
+    return;
+  }
+
+  const notice = document.getElementById("sendNotice");
+  notice.textContent = "Sending sticker...";
+
+  try {
+    const { error } = await db
+      .from("orvex_chat_messages")
+      .insert({
+        conversation_id: currentConversation.id,
+        sender_id: currentUser.id,
+        content: emoji,
+        message_type: "sticker"
+      });
+
+    if (error) throw error;
+
+    document.getElementById("stickerPicker").classList.add("hidden");
+    notice.textContent = "Sticker sent.";
+
+  } catch (error) {
+    notice.textContent = "Sticker failed: " + error.message;
+  }
+}
+}
 </script>
   
 </body>
