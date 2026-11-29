@@ -577,11 +577,54 @@ area.append(box);
 area.scrollTop=area.scrollHeight;
 }
 
-async function sendMessage(){
-document.getElementById("sendNotice").textCont=
-  "Messaging is locked until your phone number is genuinely verified.";
-}
 
+async function sendMessage(){
+  const notice = document.getElementById("sendNotice");
+
+  if(!currentUser){
+    notice.textContent = "Please log in first.";
+    return;
+  }
+
+  if(!currentConversation){
+    notice.textContent = "Open a conversation first.";
+    return;
+  }
+
+  if(!profile || profile.phone_verified !== true){
+    notice.textContent =
+      "Messaging is locked. Verify your phone number before sending messages.";
+    return;
+  }
+
+  const input = document.getElementById("messageInput");
+  const content = input.value.trim();
+
+  if(!content){
+    notice.textContent = "Write a message first.";
+    return;
+  }
+
+  notice.textContent = "Sending...";
+
+  const {error} = await db
+    .from("orvex_chat_messages")
+    .insert({
+      conversation_id: currentConversation.id,
+      sender_id: currentUser.id,
+      content: content,
+      message_type: "text"
+    });
+
+  if(error){
+    notice.textContent = "Message failed: " + error.message;
+    return;
+  }
+
+  input.value = "";
+  notice.textContent = "";
+  }
+      
 function closeChat(){
 document.getElementById("chatWindow").style.display="none";
 currentConversation=null;
