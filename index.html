@@ -133,12 +133,11 @@ footer{text-align:center;color:#667780;font-size:11px;padding:22px}
       
 
 
+
 <div class="sendrow">
   <button type="button" id="photoBtn" onclick="document.getElementById('photoInput').click()">📷</button>
 
   <input type="file" id="photoInput" accept="image/*" hidden onchange="sendPhoto(event)">
-
-  <button type="button" id="stickerBtn" disabled onclick="toggleStickerPicker()">😊</button>
 
   <button type="button" id="voiceBtn" disabled onclick="toggleVoiceRecording()">🎙️</button>
 
@@ -146,24 +145,7 @@ footer{text-align:center;color:#667780;font-size:11px;padding:22px}
 
   <button class="primary" type="button" id="sendBtn" disabled onclick="sendMessage()">Send</button>
 </div>
-
-<div id="stickerPicker" class="card">
-  <h3>Stickers</h3>
-  <div id="stickerGrid">
-    <button type="button" onclick="sendSticker('😂')">😂</button>
-    <button type="button" onclick="sendSticker('❤️')">❤️</button>
-    <button type="button" onclick="sendSticker('😍')">😍</button>
-    <button type="button" onclick="sendSticker('😭')">😭</button>
-    <button type="button" onclick="sendSticker('🔥')">🔥</button>
-    <button type="button" onclick="sendSticker('👍')">👍</button>
-    <button type="button" onclick="sendSticker('🥰')">🥰</button>
-    <button type="button" onclick="sendSticker('🙏')">🙏</button>
-    <button type="button" onclick="sendSticker('😎')">😎</button>
-    <button type="button" onclick="sendSticker('🎉')">🎉</button>
-    <button type="button" onclick="sendSticker('💯')">💯</button>
-    <button type="button" onclick="sendSticker('🤝')">🤝</button>
-  </div>
-  </div>
+      
       
       
       
