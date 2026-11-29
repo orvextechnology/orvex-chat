@@ -1270,6 +1270,50 @@ async function sendSticker(emoji) {
   }
 }
 }
+  
+#stickerPicker {
+  display: none;
+  padding: 10px;
+  margin-bottom: 8px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+#stickerPicker.open {
+  display: block;
+}
+
+#stickerGrid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+
+#stickerGrid button {
+  font-size: 25px;
+  padding: 5px;
+  min-width: 0;
+  background: #202b29;
+  border: 0;
+  border-radius: 10px;
+}
+
+#stickerBtn {
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.sendrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#messageInput {
+  flex: 1;
+  min-width: 0;
+  }
+  
 </script>
   
 </body>
