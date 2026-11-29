@@ -564,6 +564,91 @@ async function sendMessage() {
   }
 }
 
+async function sendPhoto(event) {
+  const input = event.target;
+  const file = input.files[0];
+  const notice = document.getElementById("sendNotice");
+  const button = document.getElementById("photoBtn");
+
+  if (!file) return;
+
+  if (!currentUser || !currentConversation) {
+    notice.textContent = "Open a conversation first.";
+    input.value = "";
+    return;
+  }
+
+  if (!file.type.startsWith("image/")) {
+    notice.textContent = "Please select an image.";
+    input.value = "";
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    notice.textContent = "Image must be 5 MB or smaller.";
+    input.value = "";
+    return;
+  }
+
+  button.disabled = true;
+  notice.textContent = "Uploading picture...";
+
+  let uploadedPath = null;
+
+  try {
+    const extension = file.type === "image/png" ? "png"
+      : file.type === "image/webp" ? "webp"
+      : file.type === "image/gif" ? "gif"
+      : "jpg";
+
+    const path = currentUser.id + "/" +
+      currentConversation.id + "/" +
+      crypto.randomUUID() + "." + extension;
+
+    const { error: uploadError } = await db.storage
+      .from("orvex-chat-media")
+      .upload(path, file, {
+        contentType: file.type,
+        upsert: false
+      });
+
+    if (uploadError) throw uploadError;
+
+    uploadedPath = path;
+
+    const { data } = db.storage
+      .from("orvex-chat-media")
+      .getPublicUrl(path);
+
+    const { error: messageError } = await db
+      .from("orvex_chat_messages")
+      .insert({
+        conversation_id: currentConversation.id,
+        sender_id: currentUser.id,
+        content: "",
+        message_type: "image",
+        media_url: data.publicUrl
+      });
+
+    if (messageError) throw messageError;
+
+    notice.textContent = "Picture sent successfully.";
+
+  } catch (error) {
+    if (uploadedPath) {
+      await db.storage
+        .from("orvex-chat-media")
+        .remove([uploadedPath]);
+    }
+
+    notice.textContent = "Picture failed: " + error.message;
+
+  } finally {
+    input.value = "";
+    button.disabled = false;
+  }
+}
+  
 document.getElementById("messageInput").addEventListener("keydown", function(event) {
   if (event.key === "Enter" && !event.shiftKey) {
     event.preventDefault();
