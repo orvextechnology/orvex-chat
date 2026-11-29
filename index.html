@@ -295,7 +295,6 @@ function updateComposerAccess() {
   const input = document.getElementById("messageInput");
   const button = document.getElementById("sendBtn");
   const photoButton = document.getElementById("photoBtn");
-  const photoButton = document.getElementById("photoBtn");
   const voiceButton = document.getElementById("voiceBtn");
   const lock = document.getElementById("verificationLock");
   const notice = document.getElementById("sendNotice");
@@ -304,7 +303,7 @@ function updateComposerAccess() {
 
   input.disabled = !loggedIn;
   button.disabled = !loggedIn;
-  if (photoButton) photoButton.disabled = !loggedIn;
+  
   if (photoButton) {
     photoButton.disabled = !loggedIn;
   }
