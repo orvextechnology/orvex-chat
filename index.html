@@ -256,11 +256,13 @@ function updateProfileDisplay() {
   
 
 
+
 function updateComposerAccess() {
   const loggedIn = !!currentUser;
 
   const input = document.getElementById("messageInput");
   const button = document.getElementById("sendBtn");
+  const photoButton = document.getElementById("photoBtn");
   const lock = document.getElementById("verificationLock");
   const notice = document.getElementById("sendNotice");
 
@@ -268,6 +270,10 @@ function updateComposerAccess() {
 
   input.disabled = !loggedIn;
   button.disabled = !loggedIn;
+
+  if (photoButton) {
+    photoButton.disabled = !loggedIn;
+  }
 
   input.placeholder = loggedIn
     ? "Message"
