@@ -270,6 +270,7 @@ function updateComposerAccess() {
   const input = document.getElementById("messageInput");
   const button = document.getElementById("sendBtn");
   const photoButton = document.getElementById("photoBtn");
+  const voiceButton = document.getElementById("voiceBtn");
   const lock = document.getElementById("verificationLock");
   const notice = document.getElementById("sendNotice");
 
@@ -281,7 +282,9 @@ function updateComposerAccess() {
   if (photoButton) {
     photoButton.disabled = !loggedIn;
   }
-
+  if (voiceButton) {
+  voiceButton.disabled = !loggedIn;
+  }
   input.placeholder = loggedIn
     ? "Message"
     : "Log in to send messages";
