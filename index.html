@@ -1218,73 +1218,12 @@ async function loadStatuses() {
   });
   
 
-function toggleStickerPicker() {
-  const picker = document.getElementById("stickerPicker");
-  picker.classList.toggle("open");
-}
+
   
-async function sendSticker(emoji) {
-  if (!currentUser || !currentConversation) {
-    document.getElementById("sendNotice").textContent =
-      "Open a conversation first.";
-    return;
-  }
-
-  const notice = document.getElementById("sendNotice");
-  notice.textContent = "Sending sticker...";
-
-  try {
-    const { error } = await db
-      .from("orvex_chat_messages")
-      .insert({
-        conversation_id: currentConversation.id,
-        sender_id: currentUser.id,
-        content: emoji,
-        message_type: "sticker"
-      });
-
-    if (error) throw error;
-
-    document.getElementById("stickerPicker").classList.add("hidden");
-    notice.textContent = "Sticker sent.";
-
-  } catch (error) {
-    notice.textContent = "Sticker failed: " + error.message;
-  }
-}
-}
+ 
   
 #stickerPicker {
-  display: none;
-  padding: 10px;
-  margin-bottom: 8px;
-  max-height: 150px;
-  overflow-y: auto;
-}
 
-#stickerPicker.open {
-  display: block;
-}
-
-#stickerGrid {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 8px;
-}
-
-#stickerGrid button {
-  font-size: 25px;
-  padding: 5px;
-  min-width: 0;
-  background: #202b29;
-  border: 0;
-  border-radius: 10px;
-}
-
-#stickerBtn {
-  font-size: 22px;
-  flex-shrink: 0;
-}
 
 .sendrow {
   display: flex;
