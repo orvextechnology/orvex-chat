@@ -20,6 +20,56 @@ const ORVEX_FIREBASE_CONFIG = {
 
 firebase.initializeApp(ORVEX_FIREBASE_CONFIG);
   const ORVEX_FIREBASE_VAPID_KEY = "BFwM3Q7fpPVoLVeAKAqYBCG1yEnSLUNcZay4DnK67gLUYh7braSxOTftw_Irtor-tPpHqH4nq7jFk_ImF7qtFpU";
+  async function enableOrvexNotifications() {
+  if (!currentUser) {
+    alert("Please log in first.");
+    return;
+  }
+
+  try {
+    if (!("Notification" in window)) {
+      alert("Your browser does not support notifications.");
+      return;
+    }
+
+    const permission = await Notification.requestPermission();
+
+    if (permission !== "granted") {
+      alert("Notification permission was not granted.");
+      return;
+    }
+
+    const registration = await navigator.serviceWorker.ready;
+    const messaging = firebase.messaging();
+
+    const token = await messaging.getToken({
+      vapidKey: ORVEX_FIREBASE_VAPID_KEY,
+      serviceWorkerRegistration: registration
+    });
+
+    if (!token) {
+      alert("Could not register this device for notifications.");
+      return;
+    }
+
+    const { error } = await db
+      .from("orvex_chat_push_subscriptions")
+      .upsert({
+        user_id: currentUser.id,
+        endpoint: token,
+        subscription: { token: token }
+      }, {
+        onConflict: "endpoint"
+      });
+
+    if (error) throw error;
+
+    alert("ORVEX CHAT notifications enabled on this device!");
+  } catch (error) {
+    console.error("Notification setup error:", error);
+    alert("Could not enable notifications: " + error.message);
+  }
+  }
   </script>
 <style>
   .status-circles {
