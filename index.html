@@ -543,26 +543,84 @@ function showScreen(id) {
   if(id==="updates")loadStatuses();
 }
 
+
 async function loadConversations() {
-  if(!currentUser)return;
-  const status=document.getElementById("chatStatus"),list=document.getElementById("chatList");
-  status.textContent="Loading conversations...";list.innerHTML="";
-  const {data:memberships,error:memberError}=await db.from("orvex_chat_participants").select("conversation_id").eq("user_id",currentUser.id);
-  if(memberError){status.textContent="Could not load chats: "+memberError.message;return;}
-  if(!memberships||memberships.length===0){status.textContent="No conversations yet. Use Find Friends to start a conversation.";return;}
-  const ids=[...new Set(memberships.map(item=>item.conversation_id))];
-  const {data:conversations,error}=await db.from("orvex_chat_conversations").select("id,title,is_group,created_at").in("id",ids).order("created_at",{ascending:false});
-  if(error){status.textContent="Could not load conversations: "+error.message;return;}
-  status.textContent=(conversations||[]).length+" conversation(s)";
-  for(const conversation of conversations||[]){
-    const item=document.createElement("div");item.className="chatitem";
-    const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=(conversation.title||(conversation.is_group?"G":"O")).charAt(0).toUpperCase();
-    const info=document.createElement("div");info.className="info";
-    const name=document.createElement("strong");name.textContent=conversation.title||(conversation.is_group?"ORVEX group":"Private conversation");
-    const description=document.createElement("p");description.textContent=conversation.is_group?"Group conversation":"Tap to open conversation";
-    info.append(name,description);item.append(avatar,info);item.addEventListener("click",()=>openConversation(conversation));list.appendChild(item);
+  if (!currentUser) return;
+
+  const status = document.getElementById("chatStatus");
+  const list = document.getElementById("chatList");
+
+  status.textContent = "Loading conversations...";
+  list.innerHTML = "";
+
+  const { data: conversations, error } = await db.rpc(
+    "orvex_chat_get_conversations"
+  );
+
+  if (error) {
+    status.textContent = "Could not load conversations: " + error.message;
+    return;
+  }
+
+  if (!conversations || conversations.length === 0) {
+    status.textContent =
+      "No conversations yet. Use Find Friends to start a conversation.";
+    return;
+  }
+
+  status.textContent = conversations.length + " conversation(s)";
+
+  for (const conversation of conversations) {
+    const item = document.createElement("div");
+    item.className = "chatitem";
+
+    const chatName = conversation.is_group
+      ? (conversation.title || "ORVEX group")
+      : (conversation.other_display_name ||
+         conversation.other_username ||
+         "ORVEX User");
+
+    const avatar = document.createElement("div");
+    avatar.className = "avatar";
+
+    if (conversation.other_avatar_url && !conversation.is_group) {
+      const img = document.createElement("img");
+      img.src = conversation.other_avatar_url;
+      img.alt = chatName;
+      img.style.width = "100%";
+      img.style.height = "100%";
+      img.style.objectFit = "cover";
+      avatar.appendChild(img);
+    } else {
+      avatar.textContent = chatName.charAt(0).toUpperCase();
+    }
+
+    const info = document.createElement("div");
+    info.className = "info";
+
+    const name = document.createElement("strong");
+    name.textContent = chatName;
+
+    const description = document.createElement("p");
+    description.textContent = conversation.is_group
+      ? "Group conversation"
+      : "Tap to open conversation";
+
+    info.append(name, description);
+    item.append(avatar, info);
+
+    item.addEventListener("click", () => {
+      openConversation({
+        ...conversation,
+        title: chatName
+      });
+    });
+
+    list.appendChild(item);
   }
 }
+                
+
 
 async function openConversation(conversation) {
   currentConversation=conversation;document.getElementById("chatWindow").style.display="block";
