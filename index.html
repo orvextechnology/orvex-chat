@@ -6,8 +6,21 @@
 <meta name="theme-color" content="#075e54">
 <title>ORVEX CHAT</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>  
+<script>
+const ORVEX_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCDeHoNgBG-XZ8PhE27YDuYY3hs8eprMBQ",
+  authDomain: "orvex-chat.firebaseapp.com",
+  projectId: "orvex-chat",
+  storageBucket: "orvex-chat.firebasestorage.app",
+  messagingSenderId: "392914138409",
+  appId: "1:392914138409:web:1814499f9a1f60d981f338"
+};
 
+firebase.initializeApp(ORVEX_FIREBASE_CONFIG);
+  const ORVEX_FIREBASE_VAPID_KEY = "PASTE_YOUR_COPIED_VAPID_KEY_HERE";
+  </script>
 <style>
   .status-circles {
   display: flex;
