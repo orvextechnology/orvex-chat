@@ -535,13 +535,42 @@ document.getElementById("profileForm").addEventListener("submit",async function(
   finally{button.disabled=false;button.textContent="Save changes";}
 });
 
-function showScreen(id) {
-  document.querySelectorAll(".screen").forEach(screen=>screen.classList.remove("active"));
-  const target=document.getElementById(id);if(target)target.classList.add("active");
-  document.querySelectorAll(".nav button").forEach(button=>button.classList.toggle("active",button.dataset.screen===id));
-  if(id==="chats")loadConversations();
-  if(id==="updates")loadStatuses();
+
+function showScreen(id, addHistory = true) {
+  document.querySelectorAll(".screen").forEach(screen =>
+    screen.classList.remove("active")
+  );
+
+  const target = document.getElementById(id);
+  if (target) target.classList.add("active");
+
+  document.querySelectorAll(".nav button").forEach(button =>
+    button.classList.toggle("active", button.dataset.screen === id)
+  );
+
+  if (addHistory) {
+    history.pushState(
+      { orvexScreen: id },
+      "",
+      "#" + id
+    );
+  }
+
+  if (id === "chats") loadConversations();
+  if (id === "updates") loadStatuses();
 }
+
+history.replaceState(
+  { orvexScreen: "chats" },
+  "",
+  "#chats"
+);
+
+window.addEventListener("popstate", function(event) {
+  const screen = event.state?.orvexScreen || "chats";
+  showScreen(screen, false);
+});
+  
 
 
 async function loadConversations() {
