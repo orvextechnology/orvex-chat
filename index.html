@@ -1161,7 +1161,8 @@ if ("serviceWorker" in navigator) {
       .catch(error => console.error("Service worker error:", error));
   });
 }
-  async function postStatus() {
+  
+async function postStatus() {
   const fileInput = document.getElementById("statusFile");
   const captionInput = document.getElementById("statusCaption");
   const button = document.getElementById("postStatusBtn");
@@ -1181,7 +1182,7 @@ if ("serviceWorker" in navigator) {
 
   if (!file.type.startsWith("image/") &&
       !file.type.startsWith("video/")) {
-    notice.textContent = "Choose an image or video.";
+    notice.textContent = "Choose a valid image or video.";
     return;
   }
 
@@ -1197,7 +1198,8 @@ if ("serviceWorker" in navigator) {
 
   try {
     const extension =
-      file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "") || "file";
+      file.name.split(".").pop().toLowerCase()
+        .replace(/[^a-z0-9]/g, "") || "file";
 
     const path = currentUser.id + "/" +
       crypto.randomUUID() + "." + extension;
@@ -1217,12 +1219,18 @@ if ("serviceWorker" in navigator) {
       .from("orvex-chat-status")
       .getPublicUrl(path);
 
+    if (!urlData || !urlData.publicUrl) {
+      throw new Error("Could not generate the status media URL.");
+    }
+
     const { error: insertError } = await db
       .from("orvex_chat_status")
       .insert({
         user_id: currentUser.id,
         media_url: urlData.publicUrl,
-        media_type: file.type.startsWith("video/") ? "video" : "image",
+        media_type: file.type.startsWith("video/")
+          ? "video"
+          : "image",
         caption: captionInput.value.trim()
       });
 
@@ -1230,21 +1238,26 @@ if ("serviceWorker" in navigator) {
 
     fileInput.value = "";
     captionInput.value = "";
-    notice.textContent = "Your status was shared successfully.";
+
+    notice.textContent = "Status shared successfully!";
 
     await loadStatuses();
 
   } catch (error) {
     if (uploadedPath) {
-      await db.storage.from("orvex-chat-status").remove([uploadedPath]);
+      await db.storage
+        .from("orvex-chat-status")
+        .remove([uploadedPath]);
     }
 
-    notice.textContent = "Status failed: " + error.message;
+    notice.textContent = "Status failed: " +
+      (error.message || "Unknown error");
 
   } finally {
     button.disabled = false;
   }
 }
+  
 
 
 
