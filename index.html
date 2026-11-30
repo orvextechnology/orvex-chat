@@ -1175,8 +1175,13 @@ if ("serviceWorker" in navigator) {
 }
 
 
+
+let orvexStatusQueue = [];
+let orvexStatusIndex = 0;
+
 async function loadStatuses() {
   const list = document.getElementById("statusList");
+  const circles = document.getElementById("statusCircles");
 
   if (!currentUser) {
     list.textContent = "Log in to view updates.";
@@ -1185,58 +1190,285 @@ async function loadStatuses() {
 
   list.textContent = "Loading updates...";
 
-  const { data, error } = await db
-    .from("orvex_chat_status")
-    .select("id,user_id,media_url,media_type,caption,created_at")
-    .order("created_at", { ascending: false });
+  const { data, error } = await db.rpc(
+    "orvex_chat_get_status_feed"
+  );
 
   if (error) {
     list.textContent = "Could not load updates: " + error.message;
     return;
   }
 
-  list.innerHTML = "";
+  const statuses = data || [];
+  circles.innerHTML = "";
 
-  if (!data || data.length === 0) {
-    list.textContent = "No status updates yet.";
+  const mine = statuses.filter(
+    s => s.user_id === currentUser.id
+  );
+
+  const myStatus = mine[0];
+
+  const myPerson = document.createElement("div");
+  myPerson.className = "status-person";
+
+  const myRing = document.createElement("div");
+  myRing.className = "status-ring my-status-ring";
+
+  const myAvatar = document.createElement("div");
+  myAvatar.className = "status-avatar";
+
+  if (myStatus && myStatus.avatar_url) {
+    const img = document.createElement("img");
+    img.src = myStatus.avatar_url;
+    myAvatar.appendChild(img);
+  } else {
+    myAvatar.textContent = "＋";
+  }
+
+  myRing.appendChild(myAvatar);
+
+  const plus = document.createElement("div");
+  plus.className = "status-plus";
+  plus.textContent = "+";
+
+  myRing.appendChild(plus);
+  myPerson.appendChild(myRing);
+
+  const myName = document.createElement("p");
+  myName.textContent = "My status";
+  myPerson.appendChild(myName);
+
+  myPerson.onclick = () => {
+    if (mine.length) {
+      orvexStatusQueue = mine;
+      orvexStatusIndex = 0;
+      openOrvexStatus();
+    } else {
+      document.getElementById("statusFile").click();
+    }
+  };
+
+  circles.appendChild(myPerson);
+
+  const people = new Map();
+
+  statuses.forEach(status => {
+    if (status.user_id === currentUser.id) return;
+
+    if (!people.has(status.user_id)) {
+      people.set(status.user_id, []);
+    }
+
+    people.get(status.user_id).push(status);
+  });
+
+  people.forEach(personStatuses => {
+    const latest = personStatuses[0];
+
+    const person = document.createElement("div");
+    person.className = "status-person";
+
+    const ring = document.createElement("div");
+    ring.className = "status-ring";
+
+    if (personStatuses.every(s => s.viewed_by_me)) {
+      ring.classList.add("viewed");
+    }
+
+    const avatar = document.createElement("div");
+    avatar.className = "status-avatar";
+
+    if (latest.avatar_url) {
+      const img = document.createElement("img");
+      img.src = latest.avatar_url;
+      img.alt = latest.display_name || "User";
+      avatar.appendChild(img);
+    } else {
+      avatar.textContent =
+        (latest.display_name || "U").charAt(0).toUpperCase();
+    }
+
+    ring.appendChild(avatar);
+    person.appendChild(ring);
+
+    const name = document.createElement("p");
+    name.textContent = latest.display_name || "ORVEX User";
+    person.appendChild(name);
+
+    person.onclick = () => {
+      orvexStatusQueue = personStatuses;
+      orvexStatusIndex = 0;
+      openOrvexStatus();
+    };
+
+    circles.appendChild(person);
+  });
+
+  list.textContent = statuses.length
+    ? "Tap a circular profile picture above to view a status."
+    : "No status updates yet. Be the first to share!";
+}
+
+async function openOrvexStatus() {
+  const status = orvexStatusQueue[orvexStatusIndex];
+  if (!status) return;
+
+  if (status.user_id !== currentUser.id) {
+    const { error } = await db.rpc(
+      "orvex_chat_record_status_view",
+      { p_status_id: status.id }
+    );
+
+    if (error) {
+      alert("Could not record status view: " + error.message);
+    }
+  }
+
+  let overlay = document.getElementById("orvexStatusViewer");
+
+  if (!overlay) {
+    overlay = document.createElement("div");
+    overlay.id = "orvexStatusViewer";
+    document.body.appendChild(overlay);
+  }
+
+  overlay.style.cssText =
+    "position:fixed;inset:0;background:#080d0c;z-index:99999;" +
+    "color:white;padding:18px;overflow:auto;";
+
+  overlay.innerHTML = "";
+
+  const close = document.createElement("button");
+  close.textContent = "✕ Close";
+  close.onclick = () => {
+    overlay.remove();
+    loadStatuses();
+  };
+  overlay.appendChild(close);
+
+  const heading = document.createElement("h3");
+  heading.textContent = status.display_name || "ORVEX User";
+  overlay.appendChild(heading);
+
+  const date = document.createElement("p");
+  date.textContent = new Date(status.created_at).toLocaleString();
+  overlay.appendChild(date);
+
+  if (status.media_type === "video") {
+    const video = document.createElement("video");
+    video.src = status.media_url;
+    video.controls = true;
+    video.autoplay = true;
+    video.style.cssText = "width:100%;max-height:65vh;";
+    overlay.appendChild(video);
+  } else {
+    const image = document.createElement("img");
+    image.src = status.media_url;
+    image.style.cssText =
+      "width:100%;max-height:65vh;object-fit:contain;";
+    overlay.appendChild(image);
+  }
+
+  const caption = document.createElement("p");
+  caption.textContent = status.caption || "";
+  overlay.appendChild(caption);
+
+  if (status.user_id === currentUser.id) {
+    const viewers = document.createElement("button");
+    viewers.textContent = "👁 " + (status.view_count || 0) + " views";
+    viewers.onclick = () => showOrvexStatusViewers(status);
+    overlay.appendChild(viewers);
+  }
+
+  const navigation = document.createElement("div");
+  navigation.style.cssText =
+    "display:flex;justify-content:space-between;margin-top:20px;";
+
+  const previous = document.createElement("button");
+  previous.textContent = "← Previous";
+  previous.disabled = orvexStatusIndex === 0;
+  previous.onclick = () => {
+    orvexStatusIndex--;
+    openOrvexStatus();
+  };
+
+  const next = document.createElement("button");
+  next.textContent = "Next →";
+  next.disabled =
+    orvexStatusIndex >= orvexStatusQueue.length - 1;
+  next.onclick = () => {
+    orvexStatusIndex++;
+    openOrvexStatus();
+  };
+
+  navigation.append(previous, next);
+  overlay.appendChild(navigation);
+
+  await loadStatuses();
+}
+
+async function showOrvexStatusViewers(status) {
+  const { data, error } = await db.rpc(
+    "orvex_chat_get_status_viewers",
+    { p_status_id: status.id }
+  );
+
+  if (error) {
+    alert("Could not load viewers: " + error.message);
     return;
   }
 
-  data.forEach(status => {
-    const card = document.createElement("div");
-    card.className = "card";
+  const overlay = document.getElementById("orvexStatusViewer");
+  overlay.innerHTML = "";
 
-    if (status.media_type === "video") {
-      const video = document.createElement("video");
-      video.src = status.media_url;
-      video.controls = true;
-      video.preload = "metadata";
-      video.style.width = "100%";
-      video.style.maxHeight = "400px";
-      card.appendChild(video);
+  const heading = document.createElement("h2");
+  heading.textContent = "Status viewers";
+  overlay.appendChild(heading);
+
+  const close = document.createElement("button");
+  close.textContent = "← Back to status";
+  close.onclick = openOrvexStatus;
+  overlay.appendChild(close);
+
+  if (!data || !data.length) {
+    const empty = document.createElement("p");
+    empty.textContent = "No one has viewed this status yet.";
+    overlay.appendChild(empty);
+    return;
+  }
+
+  data.forEach(viewer => {
+    const row = document.createElement("div");
+    row.style.cssText =
+      "display:flex;align-items:center;gap:12px;padding:12px 0;";
+
+    const avatar = document.createElement("div");
+    avatar.style.cssText =
+      "width:42px;height:42px;border-radius:50%;" +
+      "background:#263b35;display:flex;align-items:center;" +
+      "justify-content:center;overflow:hidden;";
+
+    if (viewer.avatar_url) {
+      const img = document.createElement("img");
+      img.src = viewer.avatar_url;
+      img.style.cssText = "width:100%;height:100%;object-fit:cover;";
+      avatar.appendChild(img);
     } else {
-      const image = document.createElement("img");
-      image.src = status.media_url;
-      image.alt = "Status update";
-      image.loading = "lazy";
-      image.style.width = "100%";
-      image.style.maxHeight = "400px";
-      image.style.objectFit = "contain";
-      card.appendChild(image);
+      avatar.textContent =
+        (viewer.display_name || "U").charAt(0).toUpperCase();
     }
 
-    if (status.caption) {
-      const caption = document.createElement("p");
-      caption.textContent = status.caption;
-      card.appendChild(caption);
-    }
+    const details = document.createElement("div");
+
+    const name = document.createElement("strong");
+    name.textContent = viewer.display_name || "ORVEX User";
 
     const time = document.createElement("p");
-    time.className = "muted";
-    time.textContent = new Date(status.created_at).toLocaleString();
-    card.appendChild(time);
+    time.textContent = new Date(viewer.viewed_at).toLocaleString();
 
-    list.appendChild(card);
+    details.append(name, time);
+    row.append(avatar, details);
+    overlay.appendChild(row);
   });
 }
   
@@ -1244,7 +1476,6 @@ async function loadStatuses() {
   
 
 
-  
  
   
 #stickerPicker {
