@@ -1495,6 +1495,56 @@ let orvexIncomingCall = null;
 let orvexPendingIce = [];
 let orvexCallMuted = false;
 let orvexCameraEnabled = true;
+  let orvexRingtoneContext = null;
+let orvexRingtoneTimer = null;
+
+function playOrvexRingtone() {
+  stopOrvexRingtone();
+
+  const AudioContextClass =
+    window.AudioContext || window.webkitAudioContext;
+
+  if (!AudioContextClass) return;
+
+  orvexRingtoneContext = new AudioContextClass();
+
+  orvexRingtoneContext.resume();
+
+  function ring() {
+    if (!orvexRingtoneContext) return;
+
+    const oscillator = orvexRingtoneContext.createOscillator();
+    const gain = orvexRingtoneContext.createGain();
+
+    oscillator.connect(gain);
+    gain.connect(orvexRingtoneContext.destination);
+
+    oscillator.frequency.value = 440;
+    gain.gain.value = 0.12;
+
+    oscillator.start();
+
+    gain.gain.setValueAtTime(0.12, orvexRingtoneContext.currentTime);
+    gain.gain.setValueAtTime(0, orvexRingtoneContext.currentTime + 0.8);
+
+    oscillator.stop(orvexRingtoneContext.currentTime + 0.8);
+  }
+
+  ring();
+  orvexRingtoneTimer = setInterval(ring, 1800);
+}
+
+function stopOrvexRingtone() {
+  if (orvexRingtoneTimer) {
+    clearInterval(orvexRingtoneTimer);
+    orvexRingtoneTimer = null;
+  }
+
+  if (orvexRingtoneContext) {
+    orvexRingtoneContext.close();
+    orvexRingtoneContext = null;
+  }
+  }
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/sw.js")
@@ -2090,7 +2140,15 @@ if (missingCallElements.length) {
     orvexLocalStream = stream;
 
     if (callType === "video") {
-      document.getElementById("orvexLocalVideo").srcObject = stream;
+  const localVideo = document.getElementById("orvexLocalVideo");
+
+  localVideo.srcObject = stream;
+  localVideo.muted = true;
+  localVideo.autoplay = true;
+  localVideo.playsInline = true;
+  localVideo.style.display = "block";
+
+  await localVideo.play();
     }
 
     const peer = new RTCPeerConnection({
@@ -2194,6 +2252,7 @@ async function initializeOrvexCallListeners() {
         if (orvexActiveCall || orvexIncomingCall) return;
 
         orvexIncomingCall = call;
+        playOrvexRingtone();
 
         const { data: caller } = await db
           .from("orvex_chat_profiles")
@@ -2233,6 +2292,7 @@ async function initializeOrvexCallListeners() {
   }
   
 async function acceptOrvexCall() {
+  stopOrvexRingtone();
   const call = orvexIncomingCall;
 
   if (!call || !currentUser) {
@@ -2252,8 +2312,15 @@ async function acceptOrvexCall() {
     });
 
     if (isVideo) {
-      document.getElementById("orvexLocalVideo").srcObject =
-        orvexLocalStream;
+  const localVideo = document.getElementById("orvexLocalVideo");
+
+  localVideo.srcObject = orvexLocalStream;
+  localVideo.muted = true;
+  localVideo.autoplay = true;
+  localVideo.playsInline = true;
+  localVideo.style.display = "block";
+
+  await localVideo.play();
     }
 
     const peer = new RTCPeerConnection({
@@ -2354,6 +2421,7 @@ async function acceptOrvexCall() {
 }
   
 async function declineOrvexCall() {
+  stopOrvexRingtone();
   const call = orvexIncomingCall || orvexActiveCall;
 
   if (!call) return;
@@ -2386,6 +2454,7 @@ async function declineOrvexCall() {
 }
   
 function cleanupOrvexCall() {
+  stopOrvexRingtone();
   if (orvexLocalStream) {
     orvexLocalStream.getTracks().forEach(track => track.stop());
   }
@@ -2411,6 +2480,7 @@ function cleanupOrvexCall() {
   }
      
 async function endOrvexCall() {
+  stopOrvexRingtone();
   const call = orvexActiveCall || orvexIncomingCall;
 
   if (!call) {
