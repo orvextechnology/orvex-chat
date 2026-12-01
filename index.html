@@ -262,7 +262,15 @@ footer{text-align:center;color:#667780;font-size:11px;padding:22px}
     <strong id="chatTitle">Conversation</strong>
     <p class="muted">ORVEX CHAT · Private conversation</p>
   </div>
-  <button class="smallbtn" type="button" id="voiceCallBtn" onclick="startVoiceCall()" title="Voice call">📞</button>
+ <button class="smallbtn" type="button"
+  id="voiceCallBtn"
+  onclick="startVoiceCall()"
+  title="Voice call">📞</button>
+
+<button class="smallbtn" type="button"
+  id="videoCallBtn"
+  onclick="startVideoCall()"
+  title="Video call">📹</button> 
 </div>
       
       <div id="messages"></div><div id="sendNotice" class="notice">Checking messaging access...</div>
