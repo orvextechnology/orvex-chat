@@ -1733,6 +1733,7 @@ async function openOrvexStatus() {
   }
     
 
+
 async function showOrvexStatusViewers(status) {
   const { data, error } = await db.rpc(
     "orvex_chat_get_status_viewers",
@@ -1743,6 +1744,19 @@ async function showOrvexStatusViewers(status) {
     alert("Could not load viewers: " + error.message);
     return;
   }
+
+  const { data: reactions, error: reactionError } = await db
+    .from("orvex_chat_status_reactions")
+    .select("user_id")
+    .eq("status_id", status.id);
+
+  if (reactionError) {
+    console.error("Could not load status reactions:", reactionError);
+  }
+
+  const likedUsers = new Set(
+    (reactions || []).map(reaction => reaction.user_id)
+  );
 
   const overlay = document.getElementById("orvexStatusViewer");
   overlay.innerHTML = "";
@@ -1772,7 +1786,7 @@ async function showOrvexStatusViewers(status) {
     avatar.style.cssText =
       "width:42px;height:42px;border-radius:50%;" +
       "background:#263b35;display:flex;align-items:center;" +
-      "justify-content:center;overflow:hidden;";
+      "justify-content:center;overflow:hidden;flex-shrink:0;";
 
     if (viewer.avatar_url) {
       const img = document.createElement("img");
@@ -1785,6 +1799,7 @@ async function showOrvexStatusViewers(status) {
     }
 
     const details = document.createElement("div");
+    details.style.flex = "1";
 
     const name = document.createElement("strong");
     name.textContent = viewer.display_name || "ORVEX User";
@@ -1794,9 +1809,19 @@ async function showOrvexStatusViewers(status) {
 
     details.append(name, time);
     row.append(avatar, details);
+
+    if (likedUsers.has(viewer.viewer_id)) {
+      const heart = document.createElement("span");
+      heart.textContent = "❤️";
+      heart.style.cssText = "font-size:23px;margin-left:auto;";
+      row.appendChild(heart);
+    }
+
     overlay.appendChild(row);
   });
 }
+      
+
 </script>
 
 </body>
