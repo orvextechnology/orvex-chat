@@ -2052,8 +2052,23 @@ if (!receiverId) {
 
     orvexActiveCall = call;
 
-    document.getElementById("orvexCallType").textContent =
-      callType === "video" ? "Video call" : "Voice call";
+    const requiredCallElements = [
+  "orvexCallType",
+  "orvexCallName",
+  "orvexCallStatus",
+  "orvexAcceptBtn",
+  "orvexDeclineBtn",
+  "orvexEndBtn",
+  "orvexCallOverlay"
+];
+
+const missingCallElements = requiredCallElements.filter(
+  id => !document.getElementById(id)
+);
+
+if (missingCallElements.length) {
+  throw new Error("Missing call HTML elements: " + missingCallElements.join(", "));
+}
 
     document.getElementById("orvexCallName").textContent =
       currentConversation.title || "ORVEX User";
