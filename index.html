@@ -2528,7 +2528,35 @@ function toggleCallCamera() {
 }
   
 </script>
+<!-- ORVEX CHAT CALL INTERFACE -->
+<div id="orvexCallOverlay" class="hidden">
+  <div class="orvex-call-panel">
+    <div class="orvex-call-top">
+      <span>ORVEX CHAT</span>
+      <span id="orvexCallType">Voice call</span>
+    </div>
 
+    <div class="orvex-call-person">
+      <div id="orvexCallAvatar">O</div>
+      <h2 id="orvexCallName">ORVEX User</h2>
+      <p id="orvexCallStatus">Calling...</p>
+    </div>
+
+    <video id="orvexRemoteVideo" autoplay playsinline></video>
+    <video id="orvexLocalVideo" autoplay muted playsinline></video>
+
+    <div class="orvex-call-controls">
+      <button type="button" id="orvexMuteBtn" onclick="toggleCallMute()">🎤 Mute</button>
+      <button type="button" id="orvexCameraBtn" onclick="toggleCallCamera()">📷 Camera off</button>
+    </div>
+
+    <div class="orvex-call-actions">
+      <button type="button" id="orvexAcceptBtn" onclick="acceptOrvexCall()">Accept</button>
+      <button type="button" id="orvexDeclineBtn" onclick="declineOrvexCall()">Decline</button>
+      <button type="button" id="orvexEndBtn" onclick="endOrvexCall()">End call</button>
+    </div>
+  </div>
+        </div>
 </body>
 </html>  
 
