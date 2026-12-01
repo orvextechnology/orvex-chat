@@ -1482,6 +1482,12 @@ async function loadStatuses() {
   plus.textContent = "+";
 
   myRing.appendChild(plus);
+  plus.style.cursor = "pointer";
+
+plus.onclick = (event) => {
+  event.stopPropagation();
+  document.getElementById("statusFile").click();
+};
   myPerson.appendChild(myRing);
 
   const myName = document.createElement("p");
