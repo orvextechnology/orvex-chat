@@ -682,7 +682,10 @@ async function loadApp(user) {
       if (createError) throw createError;
       profile=created;
     }
-    updateProfileDisplay(); await loadConversations();
+    updateProfileDisplay();
+await loadConversations();
+await initializeOrvexCallListeners();
+await initializeOrvexSignalListeners();
   } catch (error) {
     document.getElementById("welcome").textContent="Account error: "+error.message;
     document.getElementById("chatStatus").textContent="Could not finish loading your account: "+error.message;
@@ -2140,6 +2143,381 @@ async function startOrvexCall(callType) {
     document.getElementById("orvexCallOverlay").classList.add("hidden");
   }
 }
+  
+// ORVEX CHAT: LISTEN FOR INCOMING CALLS
+async function initializeOrvexCallListeners() {
+  if (!currentUser) return;
+
+  if (orvexCallChannel) {
+    await db.removeChannel(orvexCallChannel);
+    orvexCallChannel = null;
+  }
+
+  orvexCallChannel = db
+    .channel("orvex-calls-" + currentUser.id)
+    .on(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "orvex_chat_calls",
+        filter: "receiver_id=eq." + currentUser.id
+      },
+      async (payload) => {
+        const call = payload.new;
+
+        if (!call || call.status !== "ringing") return;
+        if (orvexActiveCall || orvexIncomingCall) return;
+
+        orvexIncomingCall = call;
+
+        const { data: caller } = await db
+          .from("orvex_chat_profiles")
+          .select("display_name,username,avatar_url")
+          .eq("id", call.caller_id)
+          .maybeSingle();
+
+        const callerName =
+          caller?.display_name ||
+          caller?.username ||
+          "ORVEX User";
+
+        document.getElementById("orvexCallType").textContent =
+          call.call_type === "video" ? "Incoming video call" : "Incoming voice call";
+
+        document.getElementById("orvexCallName").textContent = callerName;
+        document.getElementById("orvexCallStatus").textContent =
+          "Incoming call...";
+
+        document.getElementById("orvexCallAvatar").textContent =
+          callerName.charAt(0).toUpperCase();
+
+        document.getElementById("orvexAcceptBtn").style.display =
+          "inline-block";
+
+        document.getElementById("orvexDeclineBtn").style.display =
+          "inline-block";
+
+        document.getElementById("orvexEndBtn").style.display =
+          "none";
+
+        document.getElementById("orvexCallOverlay")
+          .classList.remove("hidden");
+      }
+    )
+    .subscribe();
+  }
+  
+async function acceptOrvexCall() {
+  const call = orvexIncomingCall;
+
+  if (!call || !currentUser) {
+    alert("There is no incoming call to accept.");
+    return;
+  }
+
+  try {
+    document.getElementById("orvexCallStatus").textContent =
+      "Connecting...";
+
+    const isVideo = call.call_type === "video";
+
+    orvexLocalStream = await navigator.mediaDevices.getUserMedia({
+      audio: true,
+      video: isVideo
+    });
+
+    if (isVideo) {
+      document.getElementById("orvexLocalVideo").srcObject =
+        orvexLocalStream;
+    }
+
+    const peer = new RTCPeerConnection({
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" }
+      ]
+    });
+
+    orvexPeerConnection = peer;
+
+    orvexLocalStream.getTracks().forEach(track => {
+      peer.addTrack(track, orvexLocalStream);
+    });
+
+    peer.ontrack = event => {
+      document.getElementById("orvexRemoteVideo").srcObject =
+        event.streams[0];
+    };
+
+    peer.onicecandidate = async event => {
+      if (!event.candidate) return;
+
+      const { error } = await db
+        .from("orvex_chat_call_signals")
+        .insert({
+          call_id: call.id,
+          sender_id: currentUser.id,
+          receiver_id: call.caller_id,
+          signal_type: "ice",
+          signal_data: event.candidate.toJSON()
+        });
+
+      if (error) console.error("ICE signal error:", error);
+    };
+
+    const { data: offers, error: offerError } = await db
+      .from("orvex_chat_call_signals")
+      .select("signal_data")
+      .eq("call_id", call.id)
+      .eq("signal_type", "offer")
+      .eq("sender_id", call.caller_id)
+      .order("created_at", { ascending: false })
+      .limit(1);
+
+    if (offerError) throw offerError;
+    if (!offers || !offers.length) {
+      throw new Error("The caller's offer could not be found.");
+    }
+
+    await peer.setRemoteDescription(
+      new RTCSessionDescription(offers[0].signal_data)
+    );
+
+    for (const candidate of orvexPendingIce) {
+      await peer.addIceCandidate(new RTCIceCandidate(candidate));
+    }
+    orvexPendingIce = [];
+
+    const answer = await peer.createAnswer();
+    await peer.setLocalDescription(answer);
+
+    const { error: answerError } = await db
+      .from("orvex_chat_call_signals")
+      .insert({
+        call_id: call.id,
+        sender_id: currentUser.id,
+        receiver_id: call.caller_id,
+        signal_type: "answer",
+        signal_data: answer
+      });
+
+    if (answerError) throw answerError;
+
+    const { error: updateError } = await db
+      .from("orvex_chat_calls")
+      .update({
+        status: "accepted",
+        answered_at: new Date().toISOString()
+      })
+      .eq("id", call.id);
+
+    if (updateError) throw updateError;
+
+    orvexActiveCall = call;
+    orvexIncomingCall = null;
+
+    document.getElementById("orvexCallStatus").textContent =
+      "Connected";
+
+    document.getElementById("orvexAcceptBtn").style.display = "none";
+    document.getElementById("orvexDeclineBtn").style.display = "none";
+    document.getElementById("orvexEndBtn").style.display = "inline-block";
+
+  } catch (error) {
+    console.error("Accept call error:", error);
+    alert("Could not accept call: " + error.message);
+  }
+}
+  
+async function declineOrvexCall() {
+  const call = orvexIncomingCall || orvexActiveCall;
+
+  if (!call) return;
+
+  try {
+    const { error } = await db
+      .from("orvex_chat_calls")
+      .update({
+        status: "rejected",
+        ended_at: new Date().toISOString()
+      })
+      .eq("id", call.id);
+
+    if (error) throw error;
+
+    await db.from("orvex_chat_call_signals").insert({
+      call_id: call.id,
+      sender_id: currentUser.id,
+      receiver_id: call.caller_id,
+      signal_type: "hangup",
+      signal_data: { reason: "rejected" }
+    });
+
+  } catch (error) {
+    console.error("Decline call error:", error);
+    alert("Could not decline call: " + error.message);
+  }
+
+  cleanupOrvexCall();
+}
+  
+function cleanupOrvexCall() {
+  if (orvexLocalStream) {
+    orvexLocalStream.getTracks().forEach(track => track.stop());
+  }
+
+  if (orvexPeerConnection) {
+    orvexPeerConnection.close();
+  }
+
+  
+
+  orvexPeerConnection = null;
+  orvexLocalStream = null;
+  
+  orvexActiveCall = null;
+  orvexIncomingCall = null;
+  orvexPendingIce = [];
+
+  document.getElementById("orvexRemoteVideo").srcObject = null;
+  document.getElementById("orvexLocalVideo").srcObject = null;
+
+  document.getElementById("orvexCallOverlay")
+    .classList.add("hidden");
+  }
+     
+async function endOrvexCall() {
+  const call = orvexActiveCall || orvexIncomingCall;
+
+  if (!call) {
+    cleanupOrvexCall();
+    return;
+  }
+
+  try {
+    const otherUserId =
+      call.caller_id === currentUser.id
+        ? call.receiver_id
+        : call.caller_id;
+
+    const { error } = await db
+      .from("orvex_chat_calls")
+      .update({
+        status: "ended",
+        ended_at: new Date().toISOString()
+      })
+      .eq("id", call.id);
+
+    if (error) throw error;
+
+    await db.from("orvex_chat_call_signals").insert({
+      call_id: call.id,
+      sender_id: currentUser.id,
+      receiver_id: otherUserId,
+      signal_type: "hangup",
+      signal_data: { reason: "ended" }
+    });
+
+  } catch (error) {
+    console.error("End call error:", error);
+    alert("Could not end call: " + error.message);
+  }
+
+  cleanupOrvexCall();
+}
+  
+async function initializeOrvexSignalListeners() {
+  if (!currentUser) return;
+
+  if (orvexSignalChannel) {
+    await db.removeChannel(orvexSignalChannel);
+    orvexSignalChannel = null;
+  }
+
+  orvexSignalChannel = db
+    .channel("orvex-call-signals-" + currentUser.id)
+    .on(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "orvex_chat_call_signals",
+        filter: "receiver_id=eq." + currentUser.id
+      },
+      async (payload) => {
+        const signal = payload.new;
+        const call = orvexActiveCall || orvexIncomingCall;
+
+        if (!call || signal.call_id !== call.id) return;
+
+        try {
+          if (signal.signal_type === "answer" && orvexPeerConnection) {
+            await orvexPeerConnection.setRemoteDescription(
+              new RTCSessionDescription(signal.signal_data)
+            );
+
+            for (const candidate of orvexPendingIce) {
+              await orvexPeerConnection.addIceCandidate(
+                new RTCIceCandidate(candidate)
+              );
+            }
+
+            orvexPendingIce = [];
+
+            document.getElementById("orvexCallStatus").textContent =
+              "Connected";
+          }
+
+          if (signal.signal_type === "ice" && orvexPeerConnection) {
+            const candidate = new RTCIceCandidate(signal.signal_data);
+
+            if (orvexPeerConnection.remoteDescription) {
+              await orvexPeerConnection.addIceCandidate(candidate);
+            } else {
+              orvexPendingIce.push(signal.signal_data);
+            }
+          }
+
+          if (signal.signal_type === "hangup") {
+            document.getElementById("orvexCallStatus").textContent =
+              "Call ended";
+
+            cleanupOrvexCall();
+          }
+        } catch (error) {
+          console.error("Call signal error:", error);
+        }
+      }
+    )
+    .subscribe();
+  }
+    
+function toggleCallMute() {
+  if (!orvexLocalStream) return;
+
+  orvexCallMuted = !orvexCallMuted;
+
+  orvexLocalStream.getAudioTracks().forEach(track => {
+    track.enabled = !orvexCallMuted;
+  });
+
+  document.getElementById("orvexMuteBtn").textContent =
+    orvexCallMuted ? "🔇 Unmute" : "🎤 Mute";
+}
+
+function toggleCallCamera() {
+  if (!orvexLocalStream) return;
+
+  orvexCameraEnabled = !orvexCameraEnabled;
+
+  orvexLocalStream.getVideoTracks().forEach(track => {
+    track.enabled = orvexCameraEnabled;
+  });
+
+  document.getElementById("orvexCameraBtn").textContent =
+    orvexCameraEnabled ? "📷 Camera off" : "📷 Camera on";
+}
+  
 </script>
 
 </body>
