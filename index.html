@@ -926,6 +926,7 @@ async function syncPhoneContacts() {
 }
 
 
+
 async function sendMessage() {
   const notice = document.getElementById("sendNotice");
 
@@ -947,19 +948,61 @@ async function sendMessage() {
   notice.textContent = "Sending...";
 
   try {
-    const { error } = await db
+    const { data: message, error } = await db
       .from("orvex_chat_messages")
       .insert({
         conversation_id: currentConversation.id,
         sender_id: currentUser.id,
         content: content,
         message_type: "text"
-      });
+      })
+      .select("id")
+      .single();
 
     if (error) throw error;
 
     input.value = "";
     notice.textContent = "Message sent.";
+
+    // Send push notifications to the other participants.
+    try {
+      const { data: sessionData, error: sessionError } =
+        await db.auth.getSession();
+
+      if (sessionError) throw sessionError;
+
+      const accessToken = sessionData.session?.access_token;
+
+      if (!accessToken) {
+        throw new Error("Your login session is unavailable.");
+      }
+
+      const response = await fetch("/api/notify-message", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + accessToken
+        },
+        body: JSON.stringify({
+          conversation_id: currentConversation.id,
+          message_id: message.id
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        console.error("Push notification error:", result.error);
+      } else {
+        console.log("Push notification result:", result);
+      }
+
+    } catch (notificationError) {
+      console.error(
+        "Notification could not be sent:",
+        notificationError
+      );
+    }
 
   } catch (error) {
     notice.textContent = "Message failed: " + error.message;
@@ -967,8 +1010,8 @@ async function sendMessage() {
   } finally {
     button.disabled = false;
   }
-}
-
+  }
+        
 async function sendPhoto(event) {
   const input = event.target;
   const file = input.files[0];
