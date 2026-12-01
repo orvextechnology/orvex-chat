@@ -1559,66 +1559,6 @@ async function loadStatuses() {
     : "No status updates yet. Be the first to share!";
 }
 
-async function openOrvexStatus() {
-  const status = orvexStatusQueue[orvexStatusIndex];
-  if (!status) return;
-
-  if (status.user_id !== currentUser.id) {
-    const { error } = await db.rpc(
-      "orvex_chat_record_status_view",
-      { p_status_id: status.id }
-    );
-
-    if (error) {
-      alert("Could not record status view: " + error.message);
-    }
-  }
-
-  let overlay = document.getElementById("orvexStatusViewer");
-
-  if (!overlay) {
-    overlay = document.createElement("div");
-    overlay.id = "orvexStatusViewer";
-    document.body.appendChild(overlay);
-  }
-
-  overlay.style.cssText =
-    "position:fixed;inset:0;background:#080d0c;z-index:99999;" +
-    "color:white;padding:18px;overflow:auto;";
-
-  overlay.innerHTML = "";
-
-  const close = document.createElement("button");
-  close.textContent = "✕ Close";
-  close.onclick = () => {
-    overlay.remove();
-    loadStatuses();
-  };
-  overlay.appendChild(close);
-
-  const heading = document.createElement("h3");
-  heading.textContent = status.display_name || "ORVEX User";
-  overlay.appendChild(heading);
-
-  const date = document.createElement("p");
-  date.textContent = new Date(status.created_at).toLocaleString();
-  overlay.appendChild(date);
-
-  if (status.media_type === "video") {
-    const video = document.createElement("video");
-    video.src = status.media_url;
-    video.controls = true;
-    video.autoplay = true;
-    video.style.cssText = "width:100%;max-height:65vh;";
-    overlay.appendChild(video);
-  } else {
-    const image = document.createElement("img");
-    image.src = status.media_url;
-    image.style.cssText =
-      "width:100%;max-height:65vh;object-fit:contain;";
-    overlay.appendChild(image);
-  }
-
 
 async function openOrvexStatus() {
   const status = orvexStatusQueue[orvexStatusIndex];
