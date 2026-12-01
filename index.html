@@ -200,6 +200,119 @@ footer{text-align:center;color:#667780;font-size:11px;padding:22px}
 .hidden{display:none!important}.empty{text-align:center;padding:25px 12px;color:var(--muted);font-size:13px}
 .status-pill{display:inline-block;background:#173b32;color:#8ee6b4;border-radius:20px;padding:5px 9px;font-size:11px;margin-top:8px}
 @media(max-width:600px){#auth{margin:22px auto;padding:14px}#app{padding:9px}.card{padding:14px}.top h1{font-size:19px}.nav button{font-size:12px}}
+  
+/* ORVEX CHAT CALL SCREEN */
+#orvexCallOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: #080d12;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+#orvexCallOverlay.hidden {
+  display: none !important;
+}
+
+.orvex-call-panel {
+  width: 100%;
+  max-width: 430px;
+  min-height: 80vh;
+  border-radius: 22px;
+  background: linear-gradient(160deg,#172b32,#080d12);
+  color: white;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: center;
+}
+
+.orvex-call-top {
+  display: flex;
+  justify-content: space-between;
+  color: #a8c5bd;
+  font-size: 12px;
+}
+
+.orvex-call-person {
+  margin: 35px 0;
+}
+
+#orvexCallAvatar {
+  width: 105px;
+  height: 105px;
+  border-radius: 50%;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg,#7043c7,#087e9a);
+  font-size: 42px;
+}
+
+#orvexCallName {
+  margin: 20px 0 8px;
+}
+
+#orvexCallStatus {
+  color: #a8c5bd;
+}
+
+#orvexRemoteVideo {
+  width: 100%;
+  max-height: 260px;
+  object-fit: cover;
+  border-radius: 14px;
+}
+
+#orvexLocalVideo {
+  width: 105px;
+  height: 145px;
+  object-fit: cover;
+  border-radius: 12px;
+  position: absolute;
+  right: 25px;
+  top: 90px;
+}
+
+.orvex-call-controls,
+.orvex-call-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+.orvex-call-controls button,
+.orvex-call-actions button {
+  border: 0;
+  border-radius: 25px;
+  padding: 13px 19px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#orvexAcceptBtn {
+  background: #16a765;
+  color: white;
+}
+
+#orvexDeclineBtn,
+#orvexEndBtn {
+  background: #d93649;
+  color: white;
+}
+
+@media(max-width:600px) {
+  .orvex-call-panel {
+    min-height: 90vh;
+  }
+           }
+  
 </style>
   <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#100d20">
