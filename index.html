@@ -2023,19 +2023,18 @@ async function startOrvexCall(callType) {
   }
 
   try {
-    const { data: participants, error: participantError } = await db
-      .from("orvex_chat_participants")
-      .select("user_id")
-      .eq("conversation_id", currentConversation.id)
-      .neq("user_id", currentUser.id);
+    const { data: receiverId, error: participantError } = await db.rpc(
+  "orvex_chat_get_call_recipient",
+  {
+    p_conversation_id: currentConversation.id
+  }
+);
 
-    if (participantError) throw participantError;
+if (participantError) throw participantError;
 
-    if (!participants || participants.length !== 1) {
-      throw new Error("Could not identify the other participant.");
-    }
-
-    const receiverId = participants[0].user_id;
+if (!receiverId) {
+  throw new Error("Could not identify the other participant.");
+}
 
     const { data: call, error: callError } = await db
       .from("orvex_chat_calls")
