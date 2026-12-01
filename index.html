@@ -531,7 +531,16 @@ let currentConversation = null;
 let messageChannel = null;
 let profile = null;
 let loadingApp = false;
-
+// ORVEX CHAT CALL ENGINE
+let orvexPeerConnection = null;
+let orvexLocalStream = null;
+let orvexCallChannel = null;
+let orvexSignalChannel = null;
+let orvexActiveCall = null;
+let orvexIncomingCall = null;
+let orvexPendingIce = [];
+let orvexCallMuted = false;
+let orvexCameraEnabled = true;
 function say(message) {
   document.getElementById("authMessage").textContent = message;
 }
