@@ -1984,7 +1984,162 @@ async function showOrvexStatusViewers(status) {
   });
 }
       
+// ORVEX CHAT: START VOICE OR VIDEO CALL
+async function startVoiceCall() {
+  await startOrvexCall("voice");
+}
 
+async function startVideoCall() {
+  await startOrvexCall("video");
+}
+
+async function startOrvexCall(callType) {
+  if (!currentUser || !currentConversation) {
+    alert("Open a conversation first.");
+    return;
+  }
+
+  if (currentConversation.is_group) {
+    alert("Group calls are not available yet.");
+    return;
+  }
+
+  if (orvexActiveCall) {
+    alert("You already have an active call.");
+    return;
+  }
+
+  try {
+    const { data: participants, error: participantError } = await db
+      .from("orvex_chat_participants")
+      .select("user_id")
+      .eq("conversation_id", currentConversation.id)
+      .neq("user_id", currentUser.id);
+
+    if (participantError) throw participantError;
+
+    if (!participants || participants.length !== 1) {
+      throw new Error("Could not identify the other participant.");
+    }
+
+    const receiverId = participants[0].user_id;
+
+    const { data: call, error: callError } = await db
+      .from("orvex_chat_calls")
+      .insert({
+        conversation_id: currentConversation.id,
+        caller_id: currentUser.id,
+        receiver_id: receiverId,
+        call_type: callType,
+        status: "ringing"
+      })
+      .select()
+      .single();
+
+    if (callError) throw callError;
+
+    orvexActiveCall = call;
+
+    document.getElementById("orvexCallType").textContent =
+      callType === "video" ? "Video call" : "Voice call";
+
+    document.getElementById("orvexCallName").textContent =
+      currentConversation.title || "ORVEX User";
+
+    document.getElementById("orvexCallStatus").textContent =
+      "Calling...";
+
+    document.getElementById("orvexAcceptBtn").style.display = "none";
+    document.getElementById("orvexDeclineBtn").style.display = "inline-block";
+    document.getElementById("orvexEndBtn").style.display = "none";
+
+    document.getElementById("orvexCallOverlay").classList.remove("hidden");
+
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: true,
+      video: callType === "video"
+    });
+
+    orvexLocalStream = stream;
+
+    if (callType === "video") {
+      document.getElementById("orvexLocalVideo").srcObject = stream;
+    }
+
+    const peer = new RTCPeerConnection({
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" }
+      ]
+    });
+
+    orvexPeerConnection = peer;
+
+    stream.getTracks().forEach(track => {
+      peer.addTrack(track, stream);
+    });
+
+    peer.ontrack = event => {
+      document.getElementById("orvexRemoteVideo").srcObject =
+        event.streams[0];
+    };
+
+    peer.onicecandidate = async event => {
+      if (!event.candidate) return;
+
+      const { error } = await db
+        .from("orvex_chat_call_signals")
+        .insert({
+          call_id: call.id,
+          sender_id: currentUser.id,
+          receiver_id: receiverId,
+          signal_type: "ice",
+          signal_data: event.candidate.toJSON()
+        });
+
+      if (error) console.error("ICE signal error:", error);
+    };
+
+    const offer = await peer.createOffer();
+    await peer.setLocalDescription(offer);
+
+    const { error: offerError } = await db
+      .from("orvex_chat_call_signals")
+      .insert({
+        call_id: call.id,
+        sender_id: currentUser.id,
+        receiver_id: receiverId,
+        signal_type: "offer",
+        signal_data: offer
+      });
+
+    if (offerError) throw offerError;
+
+  } catch (error) {
+    console.error("ORVEX call error:", error);
+    alert("Could not start call: " + error.message);
+
+    if (orvexActiveCall) {
+      await db.from("orvex_chat_calls")
+        .update({
+          status: "ended",
+          ended_at: new Date().toISOString()
+        })
+        .eq("id", orvexActiveCall.id);
+    }
+
+    if (orvexLocalStream) {
+      orvexLocalStream.getTracks().forEach(track => track.stop());
+    }
+
+    if (orvexPeerConnection) orvexPeerConnection.close();
+
+    orvexActiveCall = null;
+    orvexLocalStream = null;
+    orvexPeerConnection = null;
+
+    document.getElementById("orvexCallOverlay").classList.add("hidden");
+  }
+}
 </script>
 
 </body>
