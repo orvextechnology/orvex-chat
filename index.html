@@ -261,22 +261,44 @@ footer{text-align:center;color:#667780;font-size:11px;padding:22px}
   color: #a8c5bd;
 }
 
+
 #orvexRemoteVideo {
   width: 100%;
-  max-height: 260px;
-  object-fit: cover;
+  height: 100%;
+  min-height: 65vh;
+  object-fit: contain;
   border-radius: 14px;
+  background: #000;
+  cursor: pointer;
 }
 
 #orvexLocalVideo {
-  width: 105px;
-  height: 145px;
+  width: 115px;
+  height: 155px;
   object-fit: cover;
   border-radius: 12px;
   position: absolute;
-  right: 25px;
+  right: 18px;
   top: 90px;
+  z-index: 5;
+  border: 2px solid white;
+  cursor: pointer;
 }
+
+#orvexRemoteVideo.orvex-video-fullscreen,
+#orvexLocalVideo.orvex-video-fullscreen {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  max-height: none;
+  min-height: 0;
+  z-index: 99999;
+  border-radius: 0;
+  background: #000;
+  object-fit: contain;
+}
+  
 
 .orvex-call-controls,
 .orvex-call-actions {
@@ -2839,6 +2861,27 @@ function toggleCallCamera() {
     alert("Could not switch camera: " + error.message);
   }
 }
+  
+function toggleOrvexVideoSize(videoId) {
+  const video = document.getElementById(videoId);
+
+  if (!video) return;
+
+  const isExpanded = video.classList.contains(
+    "orvex-video-fullscreen"
+  );
+
+  document.querySelectorAll(
+    "#orvexRemoteVideo, #orvexLocalVideo"
+  ).forEach(item => {
+    item.classList.remove("orvex-video-fullscreen");
+  });
+
+  if (!isExpanded) {
+    video.classList.add("orvex-video-fullscreen");
+  }
+  }
+    
 </script>
 <!-- ORVEX CHAT CALL INTERFACE -->
 <div id="orvexCallOverlay" class="hidden">
@@ -2854,8 +2897,9 @@ function toggleCallCamera() {
       <p id="orvexCallStatus">Calling...</p>
     </div>
 
-    <video id="orvexRemoteVideo" autoplay playsinline></video>
-    <video id="orvexLocalVideo" autoplay muted playsinline></video>
+    <video id="orvexRemoteVideo" autoplay playsinline onclick="toggleOrvexVideoSize('orvexRemoteVideo')"></video>
+
+<video id="orvexLocalVideo" autoplay muted playsinline onclick="toggleOrvexVideoSize('orvexLocalVideo')"></video>
 
     <div class="orvex-call-controls">
       <button type="button" id="orvexMuteBtn" onclick="toggleCallMute()">🎤 Mute</button>
