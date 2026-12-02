@@ -471,10 +471,12 @@ footer{text-align:center;color:#667780;font-size:11px;padding:22px}
 <div id="calls" class="screen">
   <div class="card">
     <h2>Calls</h2>
-    <p class="muted">Your voice and video call history will appear here.</p>
-    <p class="empty">No calls yet.</p>
+    <p class="muted">Your voice and video call history.</p>
+    <div id="orvexCallHistory">
+      <p class="empty">Loading call history...</p>
+    </div>
   </div>
-</div>
+  </div>
   <div id="friends" class="screen">
     <div class="card"><h2>Find friends</h2><p class="muted">Search for people already using ORVEX CHAT by their username.</p>
       <div class="searchrow"><input id="friendSearch" placeholder="Enter username (e.g. mayowa)" autocomplete="off"><button class="primary" type="button" id="searchBtn" onclick="searchFriends()">Search</button></div>
@@ -757,7 +759,8 @@ function showScreen(id, addHistory = true) {
   }
 
   if (id === "chats") loadConversations();
-  if (id === "updates") loadStatuses();
+if (id === "updates") loadStatuses();
+if (id === "calls") loadCallHistory();
 }
 
 history.replaceState(
@@ -2494,8 +2497,10 @@ function cleanupOrvexCall() {
     .classList.add("hidden");
   }
      
+
 async function endOrvexCall() {
   stopOrvexRingtone();
+
   const call = orvexActiveCall || orvexIncomingCall;
 
   if (!call) {
@@ -2509,10 +2514,12 @@ async function endOrvexCall() {
         ? call.receiver_id
         : call.caller_id;
 
+    const wasAnswered = !!call.answered_at;
+
     const { error } = await db
       .from("orvex_chat_calls")
       .update({
-        status: "ended",
+        status: wasAnswered ? "ended" : "missed",
         ended_at: new Date().toISOString()
       })
       .eq("id", call.id);
@@ -2524,7 +2531,9 @@ async function endOrvexCall() {
       sender_id: currentUser.id,
       receiver_id: otherUserId,
       signal_type: "hangup",
-      signal_data: { reason: "ended" }
+      signal_data: {
+        reason: wasAnswered ? "ended" : "missed"
+      }
     });
 
   } catch (error) {
@@ -2534,6 +2543,104 @@ async function endOrvexCall() {
 
   cleanupOrvexCall();
 }
+  
+async function loadCallHistory() {
+  const list = document.getElementById("orvexCallHistory");
+
+  if (!list || !currentUser) return;
+
+  list.textContent = "Loading call history...";
+
+  try {
+    const { data: calls, error } = await db
+      .from("orvex_chat_calls")
+      .select("id, caller_id, receiver_id, call_type, status, started_at, ended_at")
+      .or(
+        `caller_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`
+      )
+      .order("started_at", { ascending: false })
+      .limit(50);
+
+    if (error) throw error;
+
+    if (!calls || calls.length === 0) {
+      list.textContent = "No calls yet.";
+      return;
+    }
+
+    const userIds = [...new Set(
+      calls.map(call =>
+        call.caller_id === currentUser.id
+          ? call.receiver_id
+          : call.caller_id
+      )
+    )];
+
+    const { data: profiles, error: profileError } = await db
+      .from("orvex_chat_profiles")
+      .select("id, display_name, username")
+      .in("id", userIds);
+
+    if (profileError) throw profileError;
+
+    const profileMap = new Map(
+      (profiles || []).map(profile => [profile.id, profile])
+    );
+
+    list.replaceChildren();
+
+    calls.forEach(call => {
+      const isOutgoing = call.caller_id === currentUser.id;
+      const otherId = isOutgoing ? call.receiver_id : call.caller_id;
+      const person = profileMap.get(otherId);
+
+      const name = person
+        ? person.display_name || person.username
+        : "ORVEX User";
+
+      const missed = call.status === "missed" ||
+        call.status === "rejected";
+
+      const item = document.createElement("div");
+      item.style.padding = "14px";
+      item.style.borderBottom = "1px solid #333";
+
+      const heading = document.createElement("strong");
+      heading.textContent =
+        (call.call_type === "video" ? "📹 " : "📞 ") + name;
+
+      const details = document.createElement("p");
+      details.style.margin = "6px 0";
+      details.textContent =
+        (missed ? "Missed " : "") +
+        (call.call_type === "video" ? "video call" : "voice call");
+
+      const direction = document.createElement("small");
+      direction.textContent = isOutgoing
+        ? "Outgoing call"
+        : "Incoming call";
+
+      const time = document.createElement("small");
+      time.style.display = "block";
+      time.style.marginTop = "5px";
+      time.textContent = call.started_at
+        ? new Date(call.started_at).toLocaleString()
+        : "";
+
+      if (missed) {
+        details.style.color = "#ff5252";
+      }
+
+      item.append(heading, details, direction, time);
+      list.appendChild(item);
+    });
+
+  } catch (error) {
+    console.error("Call history error:", error);
+    list.textContent = "Could not load calls: " + error.message;
+  }
+  }
+          
  async function initializeOrvexPresence() {
   if (!currentUser) return;
 
