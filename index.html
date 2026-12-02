@@ -293,7 +293,7 @@ footer{text-align:center;color:#667780;font-size:11px;padding:22px}
   height: 100vh;
   max-height: none;
   min-height: 0;
-  z-index: 99999;
+  z-index: 9990;
   border-radius: 0;
   background: #000;
   object-fit: contain;
@@ -304,9 +304,22 @@ footer{text-align:center;color:#667780;font-size:11px;padding:22px}
 .orvex-call-actions {
   display: flex;
   justify-content: center;
+  align-items: center;
   gap: 12px;
   flex-wrap: wrap;
   margin-top: 20px;
+  position: relative;
+  z-index: 100000;
+}
+
+#orvexEndBtn,
+#orvexAcceptBtn,
+#orvexDeclineBtn,
+#orvexMuteBtn,
+#orvexCameraBtn,
+#orvexFlipCameraBtn {
+  position: relative;
+  z-index: 100001;
 }
 
 .orvex-call-controls button,
