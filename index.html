@@ -2546,6 +2546,7 @@ async function initializeOrvexSignalListeners() {
 
         try {
           if (signal.signal_type === "answer" && orvexPeerConnection) {
+            stopOrvexRingtone();
             await orvexPeerConnection.setRemoteDescription(
               new RTCSessionDescription(signal.signal_data)
             );
@@ -2611,7 +2612,64 @@ function toggleCallCamera() {
   document.getElementById("orvexCameraBtn").textContent =
     orvexCameraEnabled ? "📷 Camera off" : "📷 Camera on";
 }
-  
+  async function flipOrvexCamera() {
+  if (!orvexLocalStream) {
+    alert("Start a video call first.");
+    return;
+  }
+
+  const oldTrack = orvexLocalStream.getVideoTracks()[0];
+
+  if (!oldTrack) {
+    alert("No active camera found.");
+    return;
+  }
+
+  const nextMode =
+    window.orvexFacingMode === "environment" ? "user" : "environment";
+
+  try {
+    let newStream;
+
+    try {
+      newStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { exact: nextMode } },
+        audio: false
+      });
+    } catch {
+      newStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: nextMode },
+        audio: false
+      });
+    }
+
+    const newTrack = newStream.getVideoTracks()[0];
+
+    const sender = orvexPeerConnection?.getSenders().find(
+      item => item.track && item.track.kind === "video"
+    );
+
+    if (sender) {
+      await sender.replaceTrack(newTrack);
+    } else if (orvexPeerConnection) {
+      orvexPeerConnection.addTrack(newTrack, orvexLocalStream);
+    }
+
+    orvexLocalStream.removeTrack(oldTrack);
+    orvexLocalStream.addTrack(newTrack);
+    oldTrack.stop();
+
+    const localVideo = document.getElementById("orvexLocalVideo");
+    localVideo.srcObject = orvexLocalStream;
+    await localVideo.play();
+
+    window.orvexFacingMode = nextMode;
+
+  } catch (error) {
+    console.error("Camera switch error:", error);
+    alert("Could not switch camera: " + error.message);
+  }
+}
 </script>
 <!-- ORVEX CHAT CALL INTERFACE -->
 <div id="orvexCallOverlay" class="hidden">
@@ -2633,6 +2691,7 @@ function toggleCallCamera() {
     <div class="orvex-call-controls">
       <button type="button" id="orvexMuteBtn" onclick="toggleCallMute()">🎤 Mute</button>
       <button type="button" id="orvexCameraBtn" onclick="toggleCallCamera()">📷 Camera off</button>
+      <button type="button" id="orvexFlipCameraBtn" onclick="flipOrvexCamera()">🔄 Switch camera</button>
     </div>
 
     <div class="orvex-call-actions">
