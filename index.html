@@ -91,11 +91,13 @@ firebase.initializeApp(ORVEX_FIREBASE_CONFIG);
       "You have a new message.";
 
     if (Notification.permission === "granted") {
-      new Notification(title, {
-        body: body,
-        icon: "/icons/icon-192.png",
-        tag: payload.data?.tag || "orvex-chat-message"
-      });
+      navigator.serviceWorker.ready.then(registration => {
+  registration.showNotification(title, {
+    body: body,
+    icon: "/icons/icon-192.png",
+    tag: payload.data?.tag || "orvex-chat-message"
+  });
+});
     }
   });
   }
