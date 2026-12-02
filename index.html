@@ -2131,7 +2131,7 @@ if (missingCallElements.length) {
     document.getElementById("orvexEndBtn").style.display = "none";
 
     document.getElementById("orvexCallOverlay").classList.remove("hidden");
-
+    playOrvexRingtone();
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: true,
       video: callType === "video"
