@@ -70,6 +70,35 @@ firebase.initializeApp(ORVEX_FIREBASE_CONFIG);
     alert("Could not enable notifications: " + error.message);
   }
   }
+  function initializeOrvexForegroundNotifications() {
+  if (!firebase.apps.length) {
+    firebase.initializeApp(ORVEX_FIREBASE_CONFIG);
+  }
+
+  const messaging = firebase.messaging();
+
+  messaging.onMessage(payload => {
+    console.log("ORVEX foreground notification:", payload);
+
+    const title =
+      payload.notification?.title ||
+      payload.data?.title ||
+      "ORVEX CHAT";
+
+    const body =
+      payload.notification?.body ||
+      payload.data?.body ||
+      "You have a new message.";
+
+    if (Notification.permission === "granted") {
+      new Notification(title, {
+        body: body,
+        icon: "/icons/icon-192.png",
+        tag: payload.data?.tag || "orvex-chat-message"
+      });
+    }
+  });
+  }
   </script>
 <style>
   .status-circles {
@@ -724,6 +753,7 @@ await loadConversations();
 await initializeOrvexCallListeners();
 await initializeOrvexSignalListeners();
 await initializeOrvexPresence();
+initializeOrvexForegroundNotifications();
   } catch (error) {
     document.getElementById("welcome").textContent="Account error: "+error.message;
     document.getElementById("chatStatus").textContent="Could not finish loading your account: "+error.message;
