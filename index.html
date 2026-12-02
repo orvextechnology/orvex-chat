@@ -686,6 +686,7 @@ async function loadApp(user) {
 await loadConversations();
 await initializeOrvexCallListeners();
 await initializeOrvexSignalListeners();
+await initializeOrvexPresence();
   } catch (error) {
     document.getElementById("welcome").textContent="Account error: "+error.message;
     document.getElementById("chatStatus").textContent="Could not finish loading your account: "+error.message;
@@ -1490,6 +1491,7 @@ let orvexPeerConnection = null;
 let orvexLocalStream = null;
 let orvexCallChannel = null;
 let orvexSignalChannel = null;
+let orvexPresenceChannel = null;
 let orvexActiveCall = null;
 let orvexIncomingCall = null;
 let orvexPendingIce = [];
@@ -2522,7 +2524,50 @@ async function endOrvexCall() {
 
   cleanupOrvexCall();
 }
-  
+ async function initializeOrvexPresence() {
+  if (!currentUser) return;
+
+  if (orvexPresenceChannel) {
+    await db.removeChannel(orvexPresenceChannel);
+    orvexPresenceChannel = null;
+  }
+
+  orvexPresenceChannel = db.channel("orvex-online-users", {
+    config: {
+      presence: {
+        key: currentUser.id
+      }
+    }
+  });
+
+  orvexPresenceChannel
+    .on("presence", { event: "sync" }, () => {
+  const onlineUsers = orvexPresenceChannel.presenceState();
+
+  if (orvexActiveCall) {
+    const receiverOnline = Object.prototype.hasOwnProperty.call(
+      onlineUsers,
+      orvexActiveCall.receiver_id
+    );
+
+    const status = document.getElementById("orvexCallStatus");
+
+    if (status) {
+      status.textContent = receiverOnline ? "Ringing..." : "Calling...";
+    }
+  }
+
+  console.log("ORVEX online users:", onlineUsers);
+})
+    .subscribe(async (status) => {
+      if (status === "SUBSCRIBED") {
+        await orvexPresenceChannel.track({
+          user_id: currentUser.id,
+          online_at: new Date().toISOString()
+        });
+      }
+    });
+  } 
 async function initializeOrvexSignalListeners() {
   if (!currentUser) return;
 
