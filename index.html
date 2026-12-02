@@ -2127,8 +2127,7 @@ if (missingCallElements.length) {
     document.getElementById("orvexCallName").textContent =
       currentConversation.title || "ORVEX User";
 
-    document.getElementById("orvexCallStatus").textContent =
-      "Calling...";
+    
 
     document.getElementById("orvexAcceptBtn").style.display = "none";
     document.getElementById("orvexDeclineBtn").style.display = "inline-block";
@@ -2224,6 +2223,17 @@ if (missingCallElements.length) {
     if (orvexPeerConnection) orvexPeerConnection.close();
 
     orvexActiveCall = null;
+    const onlineUsers = orvexPresenceChannel
+  ? orvexPresenceChannel.presenceState()
+  : {};
+
+const receiverOnline = Object.prototype.hasOwnProperty.call(
+  onlineUsers,
+  receiverId
+);
+
+document.getElementById("orvexCallStatus").textContent =
+  receiverOnline ? "Ringing..." : "Calling...";
     orvexLocalStream = null;
     orvexPeerConnection = null;
 
