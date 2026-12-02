@@ -2049,12 +2049,14 @@ async function showOrvexStatusViewers(status) {
       
 // ORVEX CHAT: START VOICE OR VIDEO CALL
 async function startVoiceCall() {
+  playOrvexRingtone();
   await startOrvexCall("voice");
 }
 
 async function startVideoCall() {
+  playOrvexRingtone();
   await startOrvexCall("video");
-}
+  }
 
 async function startOrvexCall(callType) {
   if (!currentUser || !currentConversation) {
@@ -2200,6 +2202,7 @@ if (missingCallElements.length) {
     if (offerError) throw offerError;
 
   } catch (error) {
+    stopOrvexRingtone();
     console.error("ORVEX call error:", error);
     alert("Could not start call: " + error.message);
 
@@ -2574,10 +2577,14 @@ async function initializeOrvexSignalListeners() {
           }
 
           if (signal.signal_type === "hangup") {
-            document.getElementById("orvexCallStatus").textContent =
-              "Call ended";
+  stopOrvexRingtone();
 
-            cleanupOrvexCall();
+  document.getElementById("orvexCallStatus").textContent =
+    signal.signal_data?.reason === "rejected"
+      ? "Call declined"
+      : "Call ended";
+
+  cleanupOrvexCall();
           }
         } catch (error) {
           console.error("Call signal error:", error);
