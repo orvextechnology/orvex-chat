@@ -1864,70 +1864,9 @@ plus.onclick = (event) => {
 }
 
 
-async function openOrvexStatus() {
-  const status = orvexStatusQueue[orvexStatusIndex];
-  if (!status || !currentUser) return;
+ 
 
-  if (status.user_id !== currentUser.id) {
-    const { error } = await db.rpc(
-      "orvex_chat_record_status_view",
-      { p_status_id: status.id }
-    );
-
-    if (error) {
-      alert("Could not record status view: " + error.message);
-    }
-  }
-
-  let overlay = document.getElementById("orvexStatusViewer");
-
-  if (!overlay) {
-    overlay = document.createElement("div");
-    overlay.id = "orvexStatusViewer";
-    document.body.appendChild(overlay);
-  }
-
-  overlay.style.cssText =
-    "position:fixed;inset:0;background:#080d0c;z-index:99999;" +
-    "color:white;padding:18px;overflow:auto;";
-
-  overlay.innerHTML = "";
-
-  const close = document.createElement("button");
-  close.textContent = "✕ Close";
-  close.onclick = () => {
-    overlay.remove();
-    loadStatuses();
-  };
-  overlay.appendChild(close);
-
-  const heading = document.createElement("h3");
-  heading.textContent = status.display_name || "ORVEX User";
-  overlay.appendChild(heading);
-
-  const date = document.createElement("p");
-  date.textContent = new Date(status.created_at).toLocaleString();
-  overlay.appendChild(date);
-
-  if (status.media_type === "video") {
-    const video = document.createElement("video");
-    video.src = status.media_url;
-    video.controls = true;
-    video.autoplay = true;
-    video.style.cssText = "width:100%;max-height:65vh;";
-    overlay.appendChild(video);
-  } else {
-    const image = document.createElement("img");
-    image.src = status.media_url;
-    image.style.cssText =
-      "width:100%;max-height:65vh;object-fit:contain;";
-    overlay.appendChild(image);
-  }
-
-  const caption = document.createElement("p");
-  caption.textContent = status.caption || "";
-  overlay.appendChild(caption);
-
+  
   // Status reactions
   const { data: reactions, error: reactionError } = await db
     .from("orvex_chat_status_reactions")
@@ -2011,6 +1950,237 @@ async function openOrvexStatus() {
   previous.textContent = "← Previous";
   previous.disabled = orvexStatusIndex === 0;
   previous.onclick = () => {
+
+   
+async function openOrvexStatus() {
+  const status = orvexStatusQueue[orvexStatusIndex];
+  if (!status || !currentUser) return;
+
+  if (status.user_id !== currentUser.id) {
+    const { error } = await db.rpc(
+      "orvex_chat_record_status_view",
+      { p_status_id: status.id }
+    );
+
+    if (error) {
+      alert("Could not record status view: " + error.message);
+    }
+  }
+
+  let overlay = document.getElementById("orvexStatusViewer");
+
+  if (!overlay) {
+    overlay = document.createElement("div");
+    overlay.id = "orvexStatusViewer";
+    document.body.appendChild(overlay);
+  }
+
+  overlay.style.cssText = `
+    position:fixed;
+    inset:0;
+    background:#08090e;
+    z-index:99999;
+    color:#fff;
+    padding:16px;
+    overflow-y:auto;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+  `;
+
+  overlay.innerHTML = "";
+
+  const header = document.createElement("div");
+  header.style.cssText =
+    "display:flex;align-items:center;justify-content:space-between;" +
+    "padding:8px 0 18px;";
+
+  const title = document.createElement("div");
+  title.innerHTML =
+    "<strong style='font-size:19px;color:#fff'>ORVEX STATUS</strong>" +
+    "<div style='font-size:12px;color:#aaa;margin-top:4px'>" +
+    "Status update</div>";
+
+  const close = document.createElement("button");
+  close.textContent = "✕";
+  close.style.cssText =
+    "border:0;border-radius:50%;width:40px;height:40px;" +
+    "background:#242631;color:white;font-size:20px;";
+  close.onclick = () => {
+    overlay.remove();
+    loadStatuses();
+  };
+
+  header.append(title, close);
+  overlay.appendChild(header);
+
+  const person = document.createElement("div");
+  person.style.cssText =
+    "display:flex;align-items:center;gap:12px;margin-bottom:14px;";
+
+  const avatar = document.createElement("div");
+  avatar.style.cssText =
+    "width:44px;height:44px;border-radius:50%;" +
+    "background:#34245b;color:#fff;display:flex;" +
+    "align-items:center;justify-content:center;font-size:20px;";
+
+  if (status.avatar_url) {
+    const avatarImage = document.createElement("img");
+    avatarImage.src = status.avatar_url;
+    avatarImage.style.cssText =
+      "width:100%;height:100%;border-radius:50%;object-fit:cover;";
+    avatar.appendChild(avatarImage);
+  } else {
+    avatar.textContent =
+      (status.display_name || "U").charAt(0).toUpperCase();
+  }
+
+  const identity = document.createElement("div");
+  const name = document.createElement("strong");
+  name.textContent = status.display_name || "ORVEX User";
+
+  const date = document.createElement("p");
+  date.textContent = new Date(status.created_at).toLocaleString();
+  date.style.cssText =
+    "font-size:12px;color:#aaa;margin:5px 0 0;";
+
+  identity.append(name, date);
+  person.append(avatar, identity);
+  overlay.appendChild(person);
+
+  const mediaBox = document.createElement("div");
+  mediaBox.style.cssText =
+    "width:100%;min-height:250px;max-height:65vh;" +
+    "background:#151720;border-radius:16px;overflow:hidden;" +
+    "display:flex;align-items:center;justify-content:center;";
+
+  if (status.media_type === "video") {
+    const video = document.createElement("video");
+    video.src = status.media_url;
+    video.controls = true;
+    video.autoplay = true;
+    video.playsInline = true;
+    video.style.cssText =
+      "width:100%;max-height:65vh;object-fit:contain;";
+    mediaBox.appendChild(video);
+  } else {
+    const image = document.createElement("img");
+    image.src = status.media_url;
+    image.style.cssText =
+      "width:100%;max-height:65vh;object-fit:contain;";
+    mediaBox.appendChild(image);
+  }
+
+  overlay.appendChild(mediaBox);
+
+  if (status.caption) {
+    const caption = document.createElement("p");
+    caption.textContent = status.caption;
+    caption.style.cssText =
+      "font-size:15px;line-height:1.5;margin:15px 2px;";
+    overlay.appendChild(caption);
+  }
+
+  const { data: reactions, error: reactionError } = await db
+    .from("orvex_chat_status_reactions")
+    .select("user_id")
+    .eq("status_id", status.id);
+
+  if (reactionError) {
+    console.error("Could not load reactions:", reactionError);
+  }
+
+  const reactionList = reactions || [];
+
+  let myReaction = reactionList.some(
+    reaction => reaction.user_id === currentUser.id
+  );
+
+  const actions = document.createElement("div");
+  actions.style.cssText =
+    "display:flex;align-items:center;justify-content:space-between;" +
+    "gap:10px;margin-top:18px;flex-wrap:wrap;";
+
+  const reactionButton = document.createElement("button");
+  reactionButton.type = "button";
+  reactionButton.style.cssText =
+    "background:#292238;color:white;border:1px solid #60458b;" +
+    "padding:12px 20px;border-radius:25px;font-size:15px;";
+
+  function updateReactionButton() {
+    reactionButton.textContent =
+      (myReaction ? "❤️ Liked" : "🤍 Like") +
+      " · " + reactionList.length;
+  }
+
+  updateReactionButton();
+
+  reactionButton.onclick = async () => {
+    reactionButton.disabled = true;
+
+    if (myReaction) {
+      const { error } = await db
+        .from("orvex_chat_status_reactions")
+        .delete()
+        .eq("status_id", status.id)
+        .eq("user_id", currentUser.id);
+
+      if (error) {
+        alert("Could not remove reaction: " + error.message);
+      } else {
+        const index = reactionList.findIndex(
+          r => r.user_id === currentUser.id
+        );
+        if (index !== -1) reactionList.splice(index, 1);
+        myReaction = false;
+      }
+    } else {
+      const { error } = await db
+        .from("orvex_chat_status_reactions")
+        .insert({
+          status_id: status.id,
+          user_id: currentUser.id,
+          reaction: "❤️"
+        });
+
+      if (error) {
+        alert("Could not add reaction: " + error.message);
+      } else {
+        reactionList.push({ user_id: currentUser.id });
+        myReaction = true;
+      }
+    }
+
+    updateReactionButton();
+    reactionButton.disabled = false;
+  };
+
+  actions.appendChild(reactionButton);
+
+  if (status.user_id === currentUser.id) {
+    const viewers = document.createElement("button");
+    viewers.textContent = "👁 " + (status.view_count || 0) + " views";
+    viewers.style.cssText =
+      "background:#20242c;color:white;border:1px solid #414653;" +
+      "padding:12px 17px;border-radius:25px;font-size:14px;";
+
+    viewers.onclick = () => showOrvexStatusViewers(status);
+    actions.appendChild(viewers);
+  }
+
+  overlay.appendChild(actions);
+
+  const navigation = document.createElement("div");
+  navigation.style.cssText =
+    "display:flex;justify-content:space-between;" +
+    "gap:12px;margin-top:25px;padding-bottom:20px;";
+
+  const previous = document.createElement("button");
+  previous.textContent = "← Previous";
+  previous.disabled = orvexStatusIndex === 0;
+  previous.style.cssText =
+    "padding:12px 18px;border-radius:12px;border:0;" +
+    "background:#252936;color:white;";
+  previous.onclick = () => {
     orvexStatusIndex--;
     openOrvexStatus();
   };
@@ -2019,6 +2189,9 @@ async function openOrvexStatus() {
   next.textContent = "Next →";
   next.disabled =
     orvexStatusIndex >= orvexStatusQueue.length - 1;
+  next.style.cssText =
+    "padding:12px 18px;border-radius:12px;border:0;" +
+    "background:#252936;color:white;";
   next.onclick = () => {
     orvexStatusIndex++;
     openOrvexStatus();
@@ -2029,7 +2202,7 @@ async function openOrvexStatus() {
 
   await loadStatuses();
   }
-    
+      
 
 
 async function showOrvexStatusViewers(status) {
