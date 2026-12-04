@@ -98,13 +98,96 @@ function setAvatar(el,url,name){el.innerHTML=url?`<img src="${safe(url)}" alt=""
 async function loadApp(user){currentUser=user;$("auth").classList.add("hidden");$("app").classList.remove("hidden");await loadProfile();await Promise.allSettled([loadChats(),loadStatuses(),loadCallHistory()]);setupPresenceAndRealtime();initializeForegroundNotifications()}
 async function signOut(){await db.auth.signOut();location.reload()}
 $("loginTab").onclick=()=>setAuthMode("login");$("signupTab").onclick=()=>setAuthMode("signup");$("logoutBtn").onclick=signOut;
-$("authForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("submitBtn");btn.disabled=true;showAuthMessage(authMode==="login"?"Signing in…":"Creating account…");try{const email=$("email").value.trim(),password=$("password").value;let result;if(authMode==="login")result=await db.auth.signInWithPassword({email,password});else{const username=$("username").value.trim().toLowerCase(),display_name=$("displayName").value.trim();if(!/^[a-z0-9_]{3,24}$/.test(username))throw Error("Username must be 3–24 characters: letters, numbers or underscore.");if(!display_name)throw Error("Enter your display name.");result=await db.auth.signUp({email,password,options:{data:{display_name,username}}});if(!result.error&&result.data.user&&!result.data.session)showAuthMessage("Account created. Check your email and confirm your account, then log in.");$("resendBtn").classList.remove("hidden");return;}if(!result.error&&result.data.user){await db.from("orvex_chat_profiles").upsert({id:result.data.user.id,email,display_name,username},{onConflict:"id"});}}if(result.error)throw result.error;if(result.data.session)await loadApp(result.data.user);else showAuthMessage("Check your email to confirm your account.");}catch(err){showAuth))]
- finally{btn.disabled=false}});
+
+$("authForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const btn = $("submitBtn");
+  btn.disabled = true;
+
+  showAuthMessage(
+    authMode === "login" ? "Signing in..." : "Creating account..."
+  );
+
+  try {
+    const email = $("email").value.trim();
+    const password = $("password").value;
+    let result;
+
+    if (authMode === "login") {
+      result = await db.auth.signInWithPassword({
+        email,
+        password
+      });
+    } else {
+      const username = $("username").value.trim().toLowerCase();
+      const display_name = $("displayName").value.trim();
+
+      if (!/^[a-z0-9_]{3,24}$/.test(username)) {
+        throw new Error("Username must be 3–24 characters: letters, numbers or underscore.");
+      }
+
+      if (!display_name) {
+        throw new Error("Enter your display name.");
+      }
+
+      result = await db.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { display_name, username }
+        }
+      });
+
+      if (result.error) throw result.error;
+
+      if (result.data.user && !result.data.session) {
+        showAuthMessage(
+          "Account created. Check your email and confirm your account, then log in."
+        );
+        $("resendBtn").classList.remove("hidden");
+        return;
+      }
+
+      if (result.data.user) {
+        const { error } = await db
+          .from("orvex_chat_profiles")
+          .upsert({
+            id: result.data.user.id,
+            email,
+            display_name,
+            username
+          }, { onConflict: "id" });
+
+        if (error) console.warn("Profile creation:", error.message);
+      }
+    }
+
+    if (result.error) throw result.error;
+
+    if (result.data.session) {
+      await loadApp(result.data.user);
+    } else {
+      showAuthMessage("Check your email to confirm your account.");
+    }
+
+  } catch (err) {
+    showAuthMessage(errText(err));
+  } finally {
+    btn.disabled = false;
+  }
+});
+  
 $("resendBtn").onclick=async()=>{const email=$("email").value.trim();if(!email)return showAuthMessage("Enter your email first.");const {error}=await db.auth.resend({type:"signup",email});showAuthMessage(error?errText(error):"Confirmation email sent.")};
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showScreen(b.dataset.screen)));
 $("refreshChatsBtn").onclick=loadChats;$("refreshStatusesBtn").onclick=loadStatuses;$("backChatsBtn").onclick=closeChat;
 function closeChat(){$("chatWindow").classList.add("hidden");$("chatListCard").classList.remove("hidden");activeConversation=null;activePeer=null;if(messagesChannel){db.removeChannel(messagesChannel);messagesChannel=null}}
-async function loadChats(){if(!currentUser)return;const host=$("chatList");host.innerHTML='<div class="empty">Loading chats…</div>';try{const {data:parts,error}=await db.from("orvex_chat_participants").select("conversation_id").eq("user_id",currentUser.id);if(error)throw error;const ids=[...new Set((parts||[]).map(x=>x.conversation_id))];if(!ids.length){host.innerHTML='<div class="empty">No chats yet. Find someone in Friends to start a conversation.</div>';return}const {data:allParts,error:pErr}=await db.from("orvex_chat_participants").select("conversation_id,user_id").in("conversation_id",ids);if(pErr)throw pErr;const peers=[...new Set((allParts||[]).filter(x=>x.user_id!==currentUser.id).map(x=>x.user_id))];let profs=[];if(peers.length){const q=await db.from("orvex_chat_profiles").select("id,display_name,username,avatar_url").in("id",peers);if(!q.error)profs=q.data||[]}const last=await db.from("orvex_chat_messages").select("conversation_id,content,created_at").in("conversation_id",ids).order("created_at",{ascending:false});const latest={};(last.data||[]).forEach(m=>{if(!latest[m.conversation_id])latest[m.conversation_id]=m});host.innerHTML="";ids.forEach(id=>{const peer=(allParts||[]).find(x=>x.conversation_id===id&&x.user_id!==currentUser.id)?.user_id,p=profs.find(x=>x.id===peer)||{display_name:"ORVEX User"},m=latest[id];const el=document.createElement("div");el.className="list-item";el.innerHTML=`<div class="avatar">${p.avatar_url?`<img src="${safe(p.avatar_url)}">`:safe(initials(p.display_name))}</div><div class="list-main"><strong>${safe(p.display_name||p.username||"ORVEX User")}</strong><small>${safe(m?.content||"Open conversation")}</small></div><small class="hint">${m?stamp(m.created_at):""}</small>`;el.onclick=()=>openChat(id,peer,p);host.appendChild(el)})}catch(e){host.innerHTML=`<div class="empty">Could not load chats: ${safe(errText(e))}</div>`}}
+async function loadChats(){if(!currentUser)return;const host=$("chatList");host.innerHTML='<div class="empty">Loading chats…</div>';try{const {data:parts,error}=await db.from("orvex_chat_participants").select("conversation_id").eq("user_id",currentUser.id);if(error)throw error;const ids=[...new Set((parts||[]).map(x=>x.conversation_id))];
+if(!ids.length){                                                                                                                                     
+  host.innerHTML='<div class="empty">No chats yet. Find someone in Friends to start a conversation.</div>';
+  return;
+}
+const {data:allParts,error:pErr}=await db.from("orvex_chat_participants").select("conversation_id,user_id").in("conversation_id",ids);if(pErr)throw pErr;const peers=[...new Set((allParts||[]).filter(x=>x.user_id!==currentUser.id).map(x=>x.user_id))];let profs=[];if(peers.length){const q=await db.from("orvex_chat_profiles").select("id,display_name,username,avatar_url").in("id",peers);if(!q.error)profs=q.data||[]}const last=await db.from("orvex_chat_messages").select("conversation_id,content,created_at").in("conversation_id",ids).order("created_at",{ascending:false});const latest={};(last.data||[]).forEach(m=>{if(!latest[m.conversation_id])latest[m.conversation_id]=m});host.innerHTML="";ids.forEach(id=>{const peer=(allParts||[]).find(x=>x.conversation_id===id&&x.user_id!==currentUser.id)?.user_id,p=profs.find(x=>x.id===peer)||{display_name:"ORVEX User"},m=latest[id];const el=document.createElement("div");el.className="list-item";el.innerHTML=`<div class="avatar">${p.avatar_url?`<img src="${safe(p.avatar_url)}">`:safe(initials(p.display_name))}</div><div class="list-main"><strong>${safe(p.display_name||p.username||"ORVEX User")}</strong><small>${safe(m?.content||"Open conversation")}</small></div><small class="hint">${m?stamp(m.created_at):""}</small>`;el.onclick=()=>openChat(id,peer,p);host.appendChild(el)})}catch(e){host.innerHTML=`<div class="empty">Could not load chats: ${safe(errText(e))}</div>`}}
 async function openChat(conversationId,peer,p){activeConversation=conversationId;activePeer={id:peer,...p};$("chatListCard").classList.add("hidden");$("chatWindow").classList.remove("hidden");$("chatTitle").textContent=p.display_name||p.username||"ORVEX User";$("chatSubtitle").textContent=p.username?"@"+p.username:"Private conversation";setAvatar($("chatAvatar"),p.avatar_url,p.display_name);await loadMessages();if(messagesChannel)db.removeChannel(messagesChannel);messagesChannel=db.channel("orvex-chat-"+conversationId).on("postgres_changes",{event:"INSERT",schema:"public",table:"orvex_chat_messages",filter:"conversation_id=eq."+conversationId},payload=>{if(payload.new)senderMessage(payload.new)}).subscribe()}
 function senderMessage(m){if($("messages").querySelector(`[data-message-id="${CSS.escape(m.id)}"]`))return;renderMessage(m);$("messages").scrollTop=$("messages").scrollHeight}
 async function loadMessages(){const host=$("messages");host.innerHTML='<div class="empty">Loading messages…</div>';const {data,error}=await db.from("orvex_chat_messages").select("*").eq("conversation_id",activeConversation).order("created_at",{ascending:true}).limit(300);if(error){host.innerHTML=`<div class="empty">${safe(errText(error))}</div>`;return}host.innerHTML="";(data||[]).forEach(renderMessage);host.scrollTop=host.scrollHeight}
