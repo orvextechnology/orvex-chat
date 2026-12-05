@@ -218,7 +218,17 @@ $("authForm").addEventListener("submit", async (e) => {
 $("resendBtn").onclick=async()=>{const email=$("email").value.trim();if(!email)return showAuthMessage("Enter your email first.");const {error}=await db.auth.resend({type:"signup",email});showAuthMessage(error?errText(error):"Confirmation email sent.")};
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showScreen(b.dataset.screen)));
 $("refreshChatsBtn").onclick=loadChats;$("refreshStatusesBtn").onclick=loadStatuses;$("backChatsBtn").onclick=closeChat;
-function closeChat(){$("chatWindow").classList.add("hidden");$("chatListCard").classList.remove("hidden");activeConversation=null;activePeer=null;if(messagesChannel){db.removeChannel(messagesChan
+function closeChat() {
+  $("chatWindow").classList.add("hidden");
+  $("chatListCard").classList.remove("hidden");
+  activeConversation = null;
+  activePeer = null;
+
+  if (messagesChannel) {
+    db.removeChannel(messagesChannel);
+    messagesChannel = null;
+  }
+}
 
 async function loadChats() {
   if (!currentUser) return;
