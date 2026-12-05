@@ -280,9 +280,69 @@ $("statusLikeBtn").onclick=async()=>{const s=statusItems[statusIndex];if(!s)retu
 $("statusViewersBtn").onclick=async()=>{const s=statusItems[statusIndex];if(!s)return;const host=$("statusViewerDetails");host.textContent="Loading viewers…";const {data,error}=await db.rpc("orvex_chat_get_status_viewers",{p_status_id:s.id});if(error){host.textContent="Could not load viewers: "+errText(error);return}if(!data?.length){host.textContent="No views yet.";return}host.innerHTML=data.map(v=>`${safe(v.display_name||v.username||"Viewer")} · ${stamp(v.viewed_at)} ${v.liked?"❤️":""}`).join("<br>")};
 async function searchFriends(){const term=$("friendSearch").value.trim().replace(/^@/,"");if(term.length<2){note("friendNotice","Enter at least 2 characters.");return}const host=$("friendResults");host.innerHTML='<div class="empty">Searching…</div>';const {data,error}=await db.from("orvex_chat_profiles").select("id,display_name,username,avatar_url").or(`username.ilike.%${term}%,display_name.ilike.%${term}%`).neq("id",currentUser.id).limit(20);if(error){host.innerHTML=`<div class="empty">${safe(errText(error))}</div>`;return}host.innerHTML="";if(!data?.length){host.innerHTML='<div class="empty">No matching users.</div>';return}data.forEach(p=>{const el=document.createElement("div");el.className="list-item";el.innerHTML=`<div class="avatar">${p.avatar_url?`<img src="${safe(p.avatar_url)}">`:safe(initials(p.display_name))}</div><div class="list-main"><strong>${safe(p.display_name||"ORVEX User")}</strong><small>@${safe(p.username||"")}</small></div><button class="primary">Message</button>`;el.querySelector("button").onclick=()=>startConversation(p);host.appendChild(el)})}
 $("searchFriendsBtn").onclick=searchFriends;$("friendSearch").addEventListener("keydown",e=>{if(e.key==="Enter")searchFriends()});
-async function startConversation(p){try{const {data:mine,error:e1}=await
-  db.from("orvex_chat_participants").select("conversation_id").eq("user_id",currentUser.id);if(e1)throw e1;const ids=(mine||[]).map(x=>x.conversation_id);let existing=null;if(ids.length){const {data:theirs,error:e2}=await db.from("orvex_chat_participants").select("conversation_id").eq("user_id",p.id).in("conversation_id",ids);if(e2)throw e2;existing=theirs?.[0]?.conversation_id||null}if(existing){showScreen("chats");await loadChats();return openChat(existing,p.id,p)}const {data:c,error:e3}=await
-db.from("orvex_chat_conversations").insert({}).select().single();if(e3)throw e3;const ins=await db.from("orvex_chat_participants").insert([{conversation_id:c.id,user_id:currentUser.id},{conversation_id:c.id,user_id:p.id}]);if(ins.error)throw ins.error;showScreen("chats");await loadChats();await openChat(c.id,p.id,p)}catch(e){note("friendNotice","Could not start chat: "+errText(e))}}
+
+async function startConversation(p) {
+  try {
+    if (!currentUser) throw new Error("Please log in again.");
+
+    const { data: mine, error: e1 } = await db
+      .from("orvex_chat_participants")
+      .select("conversation_id")
+      .eq("user_id", currentUser.id);
+
+    if (e1) throw e1;
+
+    const ids = (mine || []).map(x => x.conversation_id);
+    let existing = null;
+
+    if (ids.length) {
+      const { data: theirs, error: e2 } = await db
+        .from("orvex_chat_participants")
+        .select("conversation_id")
+        .eq("user_id", p.id)
+        .in("conversation_id", ids);
+
+      if (e2) throw e2;
+      existing = theirs?.[0]?.conversation_id || null;
+    }
+
+    if (existing) {
+      showScreen("chats");
+      await loadChats();
+      await openChat(existing, p.id, p);
+      return;
+    }
+
+    const { data: c, error: e3 } = await db
+      .from("orvex_chat_conversations")
+      .insert({
+        created_by: currentUser.id,
+        is_group: false,
+        title: null
+      })
+      .select()
+      .single();
+
+    if (e3) throw e3;
+
+    const { error: e4 } = await db
+      .from("orvex_chat_participants")
+      .insert([
+        { conversation_id: c.id, user_id: currentUser.id },
+        { conversation_id: c.id, user_id: p.id }
+      ]);
+
+    if (e4) throw e4;
+
+    showScreen("chats");
+    await loadChats();
+    await openChat(c.id, p.id, p);
+
+  } catch (e) {
+    note("friendNotice", "Could not start chat: " + errText(e));
+  }
+}
+  
 $("saveProfileBtn").onclick=async()=>{const display_name=$("editDisplayName").value.trim(),username=$("editUsername").value.trim().toLowerCase(),bio=$("editBio").value.trim();if(!display_name)return note("profileMessage","Display name is required.");if(!/^[a-z0-9_]{3,24}$/.test(username))return note("profileMessage","Username must be 3–24 characters: letters, numbers or underscore.");const btn=$("saveProfileBtn");btn.disabled=true;const {data,error}=await db.from("orvex_chat_profiles").upsert({id:currentUser.id,email:currentUser.email,display_name,username,bio},{onConflict:"id"}).select().single();if(error)note("profileMessage",errText(error));else{profile={...profile,...data};renderProfile();note("profileMessage","Profile saved.")}btn.disabled=false};
 $("avatarFile").onchange=async()=>{const f=$("avatarFile").files?.[0];if(!f)return;if(!f.type.startsWith("image/")||f.size>5*1024*1024){note("profileMessage","Choose an image up to 5 MB.");return}try{const path=currentUser.id+"/"+crypto.randomUUID()+"."+((f.name.split(".").pop()||"jpg").toLowerCase());const {error}=await db.storage.from("orvex-chat-avatars").upload(path,f,{contentType:f.type,upsert:true});if(error)throw error;const url=db.storage.from("orvex-chat-avatars").getPublicUrl(path).data.publicUrl;const upd=await db.from("orvex_chat_profiles").update({avatar_url:url}).eq("id",currentUser.id);if(upd.error)throw upd.error;profile.avatar_url=url;renderProfile();note("profileMessage","Profile photo updated.")}catch(e){note("profileMessage",errText(e))}};
 $("removePhotoBtn").onclick=async()=>{const {error}=await db.from("orvex_chat_profiles").update({avatar_url:null}).eq("id",currentUser.id);if(error)note("profileMessage",errText(error));else{profile.avatar_url=null;renderProfile();note("profileMessage","Profile photo removed.")}};
