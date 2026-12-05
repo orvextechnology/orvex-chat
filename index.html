@@ -426,8 +426,86 @@ async function startConversation(p) {
   }
                       
 $("saveProfileBtn").onclick=async()=>{const display_name=$("editDisplayName").value.trim(),username=$("editUsername").value.trim().toLowerCase(),bio=$("editBio").value.trim();if(!display_name)return note("profileMessage","Display name is required.");if(!/^[a-z0-9_]{3,24}$/.test(username))return note("profileMessage","Username must be 3–24 characters: letters, numbers or underscore.");const btn=$("saveProfileBtn");btn.disabled=true;const {data,error}=await db.from("orvex_chat_profiles").upsert({id:currentUser.id,display_name,username,bio},{onConflict:"id"}).select().single();if(error)note("profileMessage",errText(error));else{profile={...profile,...data};renderProfile();note("profileMessage","Profile saved.")}btn.disabled=false};
-$("avatarFile").onchange=async()=>{const f=$("avatarFile").files?.[0];if(!f)return;if(!f.type.startsWith("image/")||f.size>5*1024*1024){note("profileMessage","Choose an image up to 5 MB.");return}try{const path=currentUser.id+"/"+crypto.randomUUID()+"."+((f.name.split(".").pop()||"jpg").toLowerCase());const {error}=await db.storage.from("orvex-chat-avatars").upload(path,f,{contentType:f.type,upsert:true});if(error)throw error;const url=db.storage.from("orvex-chat-avatars").getPublicUrl(path).data.publicUrl;const upd=await db.from("orvex_chat_profiles").update({avatar_url:url}).eq("id",currentUser.id);if(upd.error)throw upd.error;profile.avatar_url=url;renderProfile();note("profileMessage","Profile photo updated.")}catch(e){note("profileMessage",errText(e))}};
-$("removePhotoBtn").onclick=async()=>{const {error}=await db.from("orvex_chat_profiles").update({avatar_url:null}).eq("id",currentUser.id);if(error)note("profileMessage",errText(error));else{profile.avatar_url=null;renderProfile();note("profileMessage","Profile photo removed.")}};
+
+$("avatarFile").onchange = async () => {
+  const input = $("avatarFile");
+  const f = input.files?.[0];
+
+  if (!f) return;
+
+  if (!currentUser) {
+    note("profileMessage", "Please log in again.");
+    return;
+  }
+
+  if (!f.type.startsWith("image/") || f.size > 5 * 1024 * 1024) {
+    note("profileMessage", "Choose an image up to 5 MB.");
+    input.value = "";
+    return;
+  }
+
+  try {
+    note("profileMessage", "Uploading profile photo...");
+
+    const ext = (f.name.split(".").pop() || "jpg").toLowerCase();
+    const path = currentUser.id + "/" + crypto.randomUUID() + "." + ext;
+
+    const { error: uploadError } = await db.storage
+      .from("orvex-chat-avatars")
+      .upload(path, f, {
+        contentType: f.type,
+        upsert: true
+      });
+
+    if (uploadError) throw uploadError;
+
+    const url = db.storage
+      .from("orvex-chat-avatars")
+      .getPublicUrl(path).data.publicUrl;
+
+    const { data: updated, error: updateError } = await db
+      .from("orvex_chat_profiles")
+      .update({ avatar_url: url })
+      .eq("id", currentUser.id)
+      .select("id")
+      .maybeSingle();
+
+    if (updateError) throw updateError;
+
+    if (!updated) {
+      throw new Error("Profile record not found. Please save your profile first.");
+    }
+
+    profile.avatar_url = url;
+    renderProfile();
+
+    note("profileMessage", "Profile photo uploaded successfully!");
+  } catch (e) {
+    note("profileMessage", "Photo upload failed: " + errText(e));
+  } finally {
+    input.value = "";
+  }
+};
+
+$("removePhotoBtn").onclick = async () => {
+  try {
+    note("profileMessage", "Removing photo...");
+
+    const { error } = await db
+      .from("orvex_chat_profiles")
+      .update({ avatar_url: null })
+      .eq("id", currentUser.id);
+
+    if (error) throw error;
+
+    profile.avatar_url = null;
+    renderProfile();
+    note("profileMessage", "Profile photo removed.");
+  } catch (e) {
+    note("profileMessage", "Could not remove photo: " + errText(e));
+  }
+};
+  
 async function loadCallHistory(){const host=$("orvexCallHistory");const {data,error}=await db.from("orvex_chat_calls").select("*").or(`caller_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`).order("started_at",{ascending:false}).limit(30);if(error){host.textContent="Call history unavailable.";return}if(!data?.length){host.innerHTML='<div class="empty">No recent calls.</div>';return}host.innerHTML=data.map(c=>`<div class="list-item"><div class="list-main"><strong>${c.call_type==="video"?"Video call":"Voice call"}</strong><small>${safe(c.status)} · ${stamp(c.started_at)}</small></div></div>`).join("")}
 function setupPresenceAndRealtime(){db.channel("orvex-user-"+currentUser.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"orvex_chat_calls",filter:"receiver_id=eq."+currentUser.id},p=>handleIncomingCall(p.new)).subscribe()}
 async function getPeerId(conversationId){const {data,error}=await db.from("orvex_chat_participants").select("user_id").eq("conversation_id",conversationId).neq("user_id",currentUser.id).maybeSingle();if(error)throw error;if(!data)throw Error("The other participant could not be found.");return data.user_id}
