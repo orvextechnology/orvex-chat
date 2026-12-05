@@ -92,7 +92,33 @@ const stamp=s=>{try{return new Date(s).toLocaleString()}catch{return ""}};
 const note=(id,msg)=>{if($(id))$(id).textContent=msg||""};
 const errText=e=>e?.message||String(e||"Something went wrong");
 function showAuthMessage(msg){note("authMessage",msg)}
-function showScreen(name){document.querySelectorAll(".screen").forEach(x=>x.classList.toggle("active",x.id===name));document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.screen===name));if(name==="updates")loadStatuses();if(name==="chats")loadChats()}
+
+function showScreen(name) {
+  document.querySelectorAll(".screen").forEach(x =>
+    x.classList.toggle("active", x.id === name)
+  );
+
+  document.querySelectorAll(".nav button").forEach(x =>
+    x.classList.toggle("active", x.dataset.screen === name)
+  );
+
+  if (name === "updates") loadStatuses();
+  if (name === "chats") loadChats();
+}
+
+// Android and browser back-button navigation
+window.addEventListener("popstate", function () {
+  const activeScreen = document.querySelector(".screen.active");
+
+  if (activeScreen && activeScreen.id !== "chats") {
+    showScreen("chats");
+    history.pushState({ screen: "chats" }, "", "#chats");
+  }
+});
+
+// Set Chats as the starting navigation screen
+history.replaceState({ screen: "chats" }, "", "#chats");
+  
 function setAuthMode(mode){authMode=mode;$("loginTab").classList.toggle("active",mode==="login");$("signupTab").classList.toggle("active",mode==="signup");$("nameFields").classList.toggle("hidden",mode!=="signup");$("submitBtn").textContent=mode==="login"?"Log in":"Create account";$("password").autocomplete=mode==="login"?"current-password":"new-password";showAuthMessage("");$("resendBtn").classList.add("hidden")}
 async function loadProfile(){
   const meta=currentUser.user_metadata||{};
