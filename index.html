@@ -320,8 +320,82 @@ ids.forEach(id=>{
 })}catch(e){host.innerHTML=`<div class="empty">Could not load chats: ${safe(errText(e))}</div>`}}
       
   
-async function openChat(conversationId,peer,p){activeConversation=conversationId;activePeer={id:peer,...p};const peerLabel=p.display_name||p.username||"Profile unavailable";$("chatListCard").classList.add("hidden");$("chatWindow").classList.remove("hidden");$("chatTitle").textContent=peerLabel;$("chatSubtitle").textContent=p.username?"@"+p.username:"Private conversation";setAvatar($("chatAvatar"),p.avatar_url,peerLabel);await loadMessages();if(messagesChannel)db.removeChannel(messagesChannel);messagesChannel=db.channel("orvex-chat-"+conversationId).on("postgres_changes",{event:"INSERT",schema:"public",table:"orvex_chat_messages",filter:"conversation_id=eq."+conversationId},payload=>{if(payload.new)senderMessage(payload.new)}).subscribe()}
-function senderMessage(m){if($("messages").querySelector(`[data-message-id="${CSS.escape(m.id)}"]`))return;renderMessage(m);$("messages").scrollTop=$("messages").scrollHeight}
+async function markConversationRead(conversationId) {
+  if (!currentUser || !conversationId) return;
+
+  const { error } = await db
+    .from("orvex_chat_reads")
+    .upsert({
+      conversation_id: conversationId,
+      user_id: currentUser.id,
+      last_read_at: new Date().toISOString()
+    }, {
+      onConflict: "conversation_id,user_id"
+    });
+
+  if (error) {
+    console.error("Could not update read receipt:", error);
+    return;
+  }
+
+  await loadChats();
+}
+
+async function openChat(conversationId, peer, p) {
+  activeConversation = conversationId;
+  activePeer = { id: peer, ...p };
+
+  const peerLabel =
+    p.display_name || p.username || "Profile unavailable";
+
+  $("chatListCard").classList.add("hidden");
+  $("chatWindow").classList.remove("hidden");
+  $("chatTitle").textContent = peerLabel;
+  $("chatSubtitle").textContent =
+    p.username ? "@" + p.username : "Private conversation";
+
+  setAvatar($("chatAvatar"), p.avatar_url, peerLabel);
+
+  await markConversationRead(conversationId);
+  await loadMessages();
+
+  if (messagesChannel) {
+    db.removeChannel(messagesChannel);
+  }
+
+  messagesChannel = db
+    .channel("orvex-chat-" + conversationId)
+    .on(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "orvex_chat_messages",
+        filter: "conversation_id=eq." + conversationId
+      },
+      async payload => {
+        if (!payload.new) return;
+
+        senderMessage(payload.new);
+
+        if (payload.new.sender_id !== currentUser.id) {
+          await markConversationRead(conversationId);
+        }
+      }
+    )
+    .subscribe();
+}
+
+function senderMessage(m) {
+  if (
+    $("messages").querySelector(
+      `[data-message-id="${CSS.escape(m.id)}"]`
+    )
+  ) return;
+
+  renderMessage(m);
+  $("messages").scrollTop = $("messages").scrollHeight;
+        }
 async function loadMessages(){const host=$("messages");host.innerHTML='<div class="empty">Loading messages…</div>';const {data,error}=await db.from("orvex_chat_messages").select("*").eq("conversation_id",activeConversation).order("created_at",{ascending:true}).limit(300);if(error){host.innerHTML=`<div class="empty">${safe(errText(error))}</div>`;return}host.innerHTML="";(data||[]).forEach(renderMessage);host.scrollTop=host.scrollHeight}
 function renderMessage(m){const host=$("messages"),mine=m.sender_id===currentUser.id,kind=m.message_type||"text";let body=safe(m.content||"");if(m.media_url){if(kind==="video")body=`<video controls playsinline src="${safe(m.media_url)}"></video>`;else if(kind==="voice")body=`<audio controls src="${safe(m.media_url)}"></audio>`;else body=`<img src="${safe(m.media_url)}" alt="Shared media">`+(body?`<p>${body}</p>`:"") }const el=document.createElement("div");el.className="bubble"+(mine?" mine":"");el.dataset.messageId=m.id;el.innerHTML=`${body}<small>${stamp(m.created_at)}</small>`;host.appendChild(el)}
 async function sendMessage(content,media=null,type="text"){if(!activeConversation||!currentUser)return;const btn=$("sendBtn");btn.disabled=true;note("sendNotice","Sending…");let path=null;try{let media_url=null;if(media){const ext=(media.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");path=`${currentUser.id}/${crypto.randomUUID()}.${ext}`;const bucket="orvex-chat-media";const up=await db.storage.from(bucket).upload(path,media,{contentType:media.type,upsert:false});if(up.error)throw up.error;media_url=db.storage.from(bucket).getPublicUrl(path).data.publicUrl}const
