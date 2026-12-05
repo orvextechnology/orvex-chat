@@ -218,35 +218,150 @@ $("authForm").addEventListener("submit", async (e) => {
 $("resendBtn").onclick=async()=>{const email=$("email").value.trim();if(!email)return showAuthMessage("Enter your email first.");const {error}=await db.auth.resend({type:"signup",email});showAuthMessage(error?errText(error):"Confirmation email sent.")};
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showScreen(b.dataset.screen)));
 $("refreshChatsBtn").onclick=loadChats;$("refreshStatusesBtn").onclick=loadStatuses;$("backChatsBtn").onclick=closeChat;
-function closeChat(){$("chatWindow").classList.add("hidden");$("chatListCard").classList.remove("hidden");activeConversation=null;activePeer=null;if(messagesChannel){db.removeChannel(messagesChannel);messagesChannel=null}}
-async function loadChats(){if(!currentUser)return;const host=$("chatList");host.innerHTML='<div class="empty">Loading chats…</div>';try{const {data:parts,error}=await db.from("orvex_chat_participants").select("conversation_id").eq("user_id",currentUser.id);if(error)throw error;const ids=[...new Set((parts||[]).map(x=>x.conversation_id))];
-if(!ids.length){                                                                                                                                     
-  host.innerHTML='<div class="empty">No chats yet. Find someone in Friends to start a conversation.</div>';
-  return;
-}
-const {data:allParts,error:pErr}=await db.from("orvex_chat_participants").select("conversation_id,user_id").in("conversation_id",ids);if(pErr)throw pErr;
-const peers=[...new Set((allParts||[]).filter(x=>x.user_id!==currentUser.id).map(x=>x.user_id))];
-let profs=[];
-if(peers.length){
-  const q=await db.from("orvex_chat_profiles").select("id,display_name,username,avatar_url").in("id",peers);
-  if(q.error)throw new Error("Could not read friends' profiles: "+q.error.message+" Check the profile SELECT policy in Supabase.");
-  profs=q.data||[];
-}
-const last=await db.from("orvex_chat_messages").select("conversation_id,content,created_at").in("conversation_id",ids).order("created_at",{ascending:false});
-if(last.error)throw last.error;
-const latest={};(last.data||[]).forEach(m=>{if(!latest[m.conversation_id])latest[m.conversation_id]=m});
-host.innerHTML="";
-ids.forEach(id=>{
-  const peer=(allParts||[]).find(x=>x.conversation_id===id&&x.user_id!==currentUser.id)?.user_id;
-  const p=profs.find(x=>x.id===peer)||{id:peer,display_name:"",username:"",avatar_url:""};
-  const label=p.display_name||p.username||"Profile unavailable";
-  const m=latest[id];
-  const el=document.createElement("div");
-  el.className="list-item";
-  el.innerHTML=`<div class="avatar">${p.avatar_url?`<img src="${safe(p.avatar_url)}" alt="">`:safe(initials(label))}</div><div class="list-main"><strong>${safe(label)}</strong><small>${safe(m?.content||"Open conversation")}</small></div><small class="hint">${m?stamp(m.created_at):""}</small>`;
-  el.onclick=()=>openChat(id,peer,p);
-  host.appendChild(el);
-})}catch(e){host.innerHTML=`<div class="empty">Could not load chats: ${safe(errText(e))}</div>`}}
+function closeChat(){$("chatWindow").classList.add("hidden");$("chatListCard").classList.remove("hidden");activeConversation=null;activePeer=null;if(messagesChannel){db.removeChannel(messagesChan
+
+async function loadChats() {
+  if (!currentUser) return;
+
+  const host = $("chatList");
+  host.innerHTML = '<div class="empty">Loading chats…</div>';
+
+  try {
+    const { data: authData, error: authError } = await db.auth.getUser();
+
+    if (authError) throw authError;
+
+    if (!authData.user) {
+      throw new Error("Your login session is not active. Please log out and log in again.");
+    }
+
+    const userId = authData.user.id;
+
+    const { data: parts, error } = await db
+      .from("orvex_chat_participants")
+      .select("conversation_id")
+      .eq("user_id", userId);
+
+    if (error) throw error;
+
+    const ids = [...new Set((parts || []).map(x => x.conversation_id))];
+
+    if (!ids.length) {
+      host.innerHTML = '<div class="empty">No chats yet. Find someone in Friends to start a conversation.</div>';
+      return;
+    }
+
+    const { data: allParts, error: pErr } = await db
+      .from("orvex_chat_participants")
+      .select("conversation_id,user_id")
+      .in("conversation_id", ids);
+
+    if (pErr) throw pErr;
+
+    const peers = [...new Set(
+      (allParts || [])
+        .filter(x => x.user_id !== userId)
+        .map(x => x.user_id)
+        .filter(Boolean)
+    )];
+
+    const profilesById = {};
+
+    for (const peerId of peers) {
+      const { data, error: profileError } = await db
+        .from("orvex_chat_profiles")
+        .select("id,display_name,username,avatar_url")
+        .eq("id", peerId)
+        .maybeSingle();
+
+      if (profileError) {
+        throw new Error(
+          "Profile lookup failed for " + peerId + ": " +
+          profileError.message
+        );
+      }
+
+      if (data) {
+        profilesById[peerId] = data;
+      }
+    }
+
+    const { data: last, error: lastError } = await db
+      .from("orvex_chat_messages")
+      .select("conversation_id,content,created_at")
+      .in("conversation_id", ids)
+      .order("created_at", { ascending: false });
+
+    if (lastError) throw lastError;
+
+    const latest = {};
+
+    (last || []).forEach(m => {
+      if (!latest[m.conversation_id]) {
+        latest[m.conversation_id] = m;
+      }
+    });
+
+    host.innerHTML = "";
+
+    ids.forEach(id => {
+      const peer = (allParts || []).find(
+        x => x.conversation_id === id &&
+             x.user_id !== userId
+      )?.user_id;
+
+      const p = profilesById[peer];
+
+      const label = p
+        ? (p.display_name || p.username || "ORVEX User")
+        : "Profile unavailable";
+
+      const m = latest[id];
+      const el = document.createElement("div");
+
+      el.className = "list-item";
+
+      el.innerHTML = `
+        <div class="avatar">
+          ${p?.avatar_url
+            ? `<img src="${safe(p.avatar_url)}" alt="">`
+            : safe(initials(label))}
+        </div>
+        <div class="list-main">
+          <strong>${safe(label)}</strong>
+          <small>${safe(m?.content || "Open conversation")}</small>
+        </div>
+        <small class="hint">${m ? stamp(m.created_at) : ""}</small>
+      `;
+
+      el.onclick = () => openChat(id, peer, p || {
+        id: peer,
+        display_name: "",
+        username: "",
+        avatar_url: ""
+      });
+
+      host.appendChild(el);
+    });
+
+    const missing = peers.filter(id => !profilesById[id]);
+
+    if (missing.length) {
+      const warning = document.createElement("p");
+      warning.className = "notice";
+      warning.textContent =
+        "Supabase did not return these friend profiles. Missing IDs: " +
+        missing.join(", ");
+
+      host.appendChild(warning);
+    }
+
+  } catch (e) {
+    host.innerHTML =
+      `<div class="empty">Could not load chats: ${safe(errText(e))}</div>`;
+  }
+  }
+  
 async function openChat(conversationId,peer,p){activeConversation=conversationId;activePeer={id:peer,...p};const peerLabel=p.display_name||p.username||"Profile unavailable";$("chatListCard").classList.add("hidden");$("chatWindow").classList.remove("hidden");$("chatTitle").textContent=peerLabel;$("chatSubtitle").textContent=p.username?"@"+p.username:"Private conversation";setAvatar($("chatAvatar"),p.avatar_url,peerLabel);await loadMessages();if(messagesChannel)db.removeChannel(messagesChannel);messagesChannel=db.channel("orvex-chat-"+conversationId).on("postgres_changes",{event:"INSERT",schema:"public",table:"orvex_chat_messages",filter:"conversation_id=eq."+conversationId},payload=>{if(payload.new)senderMessage(payload.new)}).subscribe()}
 function senderMessage(m){if($("messages").querySelector(`[data-message-id="${CSS.escape(m.id)}"]`))return;renderMessage(m);$("messages").scrollTop=$("messages").scrollHeight}
 async function loadMessages(){const host=$("messages");host.innerHTML='<div class="empty">Loading messages…</div>';const {data,error}=await db.from("orvex_chat_messages").select("*").eq("conversation_id",activeConversation).order("created_at",{ascending:true}).limit(300);if(error){host.innerHTML=`<div class="empty">${safe(errText(error))}</div>`;return}host.innerHTML="";(data||[]).forEach(renderMessage);host.scrollTop=host.scrollHeight}
