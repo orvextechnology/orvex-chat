@@ -450,12 +450,26 @@ $("avatarFile").onchange = async () => {
     const ext = (f.name.split(".").pop() || "jpg").toLowerCase();
     const path = currentUser.id + "/" + crypto.randomUUID() + "." + ext;
 
-    const { error: uploadError } = await db.storage
-      .from("orvex-chat-avatars")
-      .upload(path, f, {
-        contentType: f.type,
-        upsert: true
-      });
+    note("profileMessage", "Account: " + currentUser.id + " | Folder: " + currentUser.id);
+
+const { data: authCheck } = await db.auth.getUser();
+
+if (!authCheck?.user) {
+  throw new Error("No authenticated Supabase user found.");
+}
+
+if (authCheck.user.id !== currentUser.id) {
+  throw new Error("Logged-in account ID does not match the active profile.");
+}
+
+const { error: uploadError } = await db.storage
+  .from("orvex-chat-avatars")
+  .upload(path, f, {
+    contentType: f.type,
+    upsert: true
+  });
+
+if (uploadError) throw new Error("STORAGE UPLOAD: " + uploadError.message);
 
     if (uploadError) throw new Error("STORAGE UPLOAD: " + uploadError.message);
 
