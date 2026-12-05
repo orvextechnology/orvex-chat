@@ -93,7 +93,8 @@ const note=(id,msg)=>{if($(id))$(id).textContent=msg||""};
 const errText=e=>e?.message||String(e||"Something went wrong");
 function showAuthMessage(msg){note("authMessage",msg)}
 
-function showScreen(name) {
+
+function showScreen(name, fromBackButton = false) {
   document.querySelectorAll(".screen").forEach(x =>
     x.classList.toggle("active", x.id === name)
   );
@@ -104,20 +105,40 @@ function showScreen(name) {
 
   if (name === "updates") loadStatuses();
   if (name === "chats") loadChats();
+
+  // Save each screen in browser history
+  if (!fromBackButton) {
+    history.pushState(
+      { orvexScreen: name },
+      "",
+      "#" + name
+    );
+  }
 }
 
-// Android and browser back-button navigation
+// Handle Android back button
 window.addEventListener("popstate", function () {
-  const activeScreen = document.querySelector(".screen.active");
+  const active = document.querySelector(".screen.active");
 
-  if (activeScreen && activeScreen.id !== "chats") {
-    showScreen("chats");
-    history.pushState({ screen: "chats" }, "", "#chats");
+  if (!active || active.id !== "chats") {
+    showScreen("chats", true);
   }
 });
 
-// Set Chats as the starting navigation screen
-history.replaceState({ screen: "chats" }, "", "#chats");
+// Create initial Chats history
+history.replaceState(
+  { orvexScreen: "chats" },
+  "",
+  "#chats"
+);
+
+history.pushState(
+  { orvexScreen: "chats" },
+  "",
+  "#chats"
+);
+       
+
   
 function setAuthMode(mode){authMode=mode;$("loginTab").classList.toggle("active",mode==="login");$("signupTab").classList.toggle("active",mode==="signup");$("nameFields").classList.toggle("hidden",mode!=="signup");$("submitBtn").textContent=mode==="login"?"Log in":"Create account";$("password").autocomplete=mode==="login"?"current-password":"new-password";showAuthMessage("");$("resendBtn").classList.add("hidden")}
 async function loadProfile(){
