@@ -313,17 +313,29 @@ async function startConversation(p) {
       return;
     }
 
-    const { data: c, error: e3 } = await db
-      .from("orvex_chat_conversations")
-      .insert({
-        created_by: currentUser.id,
-        is_group: false,
-        title: null
-      })
-      .select()
-      .single();
+    const { data: authData, error: authError } = await db.auth.getUser();
 
-    if (e3) throw e3;
+if (authError) throw authError;
+if (!authData.user) throw new Error("Your login session has expired.");
+
+const creatorId = authData.user.id;
+
+const { data: c, error: e3 } = await db
+  .from("orvex_chat_conversations")
+  .insert({
+    created_by: creatorId,
+    is_group: false,
+    title: null
+  })
+  .select()
+  .single();
+
+if (e3) {
+  throw new Error(
+    "Conversation insert failed. Login ID: " +
+    creatorId + ". Database: " + e3.message
+  );
+}
 
     const { error: e4 } = await db
       .from("orvex_chat_participants")
