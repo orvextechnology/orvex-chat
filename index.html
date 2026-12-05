@@ -457,7 +457,7 @@ $("avatarFile").onchange = async () => {
         upsert: true
       });
 
-    if (uploadError) throw uploadError;
+    if (uploadError) throw new Error("STORAGE UPLOAD: " + uploadError.message);
 
     const url = db.storage
       .from("orvex-chat-avatars")
@@ -470,7 +470,8 @@ $("avatarFile").onchange = async () => {
       .select("id")
       .maybeSingle();
 
-    if (updateError) throw updateError;
+    
+    if (updateError) throw new Error("PROFILE DATABASE UPDATE: " + updateError.message);
 
     if (!updated) {
       throw new Error("Profile record not found. Please save your profile first.");
