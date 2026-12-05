@@ -250,6 +250,8 @@ profs = q.data || [];
 
 console.log("ORVEX CHAT peer IDs:", peers);
 console.log("ORVEX CHAT loaded profiles:", profs); 
+console.log("ORVEX CHAT current user:", currentUser.id);
+console.log("ORVEX CHAT participants:", allParts);
   if(q.error)throw new Error("Could not read friends' profiles: "+q.error.message+" Check the profile SELECT policy in Supabase.");
   profs=q.data||[];
 }
