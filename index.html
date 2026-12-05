@@ -267,14 +267,6 @@ if(last.error)throw last.error;
 const latest={};(last.data||[]).forEach(m=>{if(!latest[m.conversation_id])latest[m.conversation_id]=m});
 host.innerHTML="";
 
-host.insertAdjacentHTML("beforeend",
-  '<div class="empty" style="font-size:11px;word-break:break-all">' +
-  'USER: ' + safe(currentUser.id) +
-  '<br>PARTICIPANTS: ' + safe(JSON.stringify(allParts)) +
-  '<br>PROFILES: ' + safe(JSON.stringify(profs)) +
-  '</div>'
-);
-
 ids.forEach(id=>{
   const peer=(allParts||[]).find(x=>x.conversation_id===id&&x.user_id!==currentUser.id)?.user_id;
   const p=profs.find(x=>x.id===peer)||{id:peer,display_name:"",username:"",avatar_url:""};
