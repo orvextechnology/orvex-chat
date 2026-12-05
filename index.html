@@ -448,7 +448,13 @@ $("avatarFile").onchange = async () => {
     note("profileMessage", "Uploading for account: " + currentUser.id);
 
     const ext = (f.name.split(".").pop() || "jpg").toLowerCase();
-    const path = currentUser.id + "/" + crypto.randomUUID() + "." + ext;
+    const { data: userCheck, error: userError } = await db.auth.getUser();
+
+if (userError || !userCheck?.user) {
+  throw new Error("Authentication check failed.");
+}
+
+const path = userCheck.user.id + "/" + crypto.randomUUID() + "." + ext;
 
     note("profileMessage", "Account: " + currentUser.id + " | Folder: " + currentUser.id);
 
