@@ -472,7 +472,7 @@ const { error: uploadError } = await db.storage
   .from("orvex-chat-avatars")
   .upload(path, f, {
     contentType: f.type,
-    upsert: true
+    upsert: false
   });
 
 if (uploadError) throw new Error("STORAGE UPLOAD: " + uploadError.message);
