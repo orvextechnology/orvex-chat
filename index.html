@@ -445,7 +445,7 @@ $("avatarFile").onchange = async () => {
   }
 
   try {
-    note("profileMessage", "Uploading profile photo...");
+    note("profileMessage", "Uploading for account: " + currentUser.id);
 
     const ext = (f.name.split(".").pop() || "jpg").toLowerCase();
     const path = currentUser.id + "/" + crypto.randomUUID() + "." + ext;
