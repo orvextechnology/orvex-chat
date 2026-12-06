@@ -1,661 +1,868 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#171329">
-<meta name="description" content="ORVEX CHAT — private messaging, status updates and calls.">
-<link rel="manifest" href="/manifest.webmanifest">
-<title>ORVEX CHAT</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
-<style>
-:root{--bg:#100e19;--panel:#1b1828;--panel2:#242036;--line:#332d49;--text:#f7f4ff;--muted:#aaa3bd;--purple:#8b5cf6;--cyan:#39d5e6;--danger:#ef476f;--green:#25c78a}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}button,input,textarea{font:inherit}button{cursor:pointer;border:0}button:disabled{opacity:.55;cursor:not-allowed}.hidden{display:none!important}.app-shell{max-width:900px;margin:auto;min-height:100dvh;background:var(--bg);display:flex;flex-direction:column}.topbar{height:64px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;background:#171329;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}.brand{font-weight:900;letter-spacing:1px;font-size:20px}.brand span{color:var(--cyan)}.top-actions{display:flex;gap:8px}.icon-btn,.soft-btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:9px 12px}.main{flex:1;padding:14px 14px 88px}.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}.muted,.hint{color:var(--muted)}.hint{font-size:12px}.primary{background:linear-gradient(110deg,var(--purple),#6654e8);color:white;border-radius:12px;padding:12px 16px;font-weight:750}.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px 14px}.danger{background:var(--danger);color:white;border-radius:12px;padding:11px 14px}.wide{width:100%}input,textarea{width:100%;background:#100e19;color:var(--text);border:1px solid var(--line);border-radius:11px;padding:12px;outline:none}input:focus,textarea:focus{border-color:var(--purple)}textarea{resize:vertical;min-height:76px}.field{margin:10px 0}.field label{display:block;color:var(--muted);font-size:13px;margin:0 0 6px}.auth-wrap{max-width:440px;margin:6vh auto;padding:16px}.auth-logo{text-align:center;font-size:30px;font-weight:950;margin:20px}.auth-logo span{color:var(--cyan)}.tabs{display:flex;gap:8px;margin-bottom:14px}.tabs button{flex:1;padding:11px;border-radius:10px;background:var(--panel2);color:var(--muted)}.tabs button.active{background:var(--purple);color:white}.screen{display:none}.screen.active{display:block}.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(900px,100%);display:grid;grid-template-columns:repeat(5,1fr);background:#171329;border-top:1px solid var(--line);padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:20}.nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px 2px}.nav button.active{color:var(--cyan)}.nav b{display:block;font-size:19px;margin-bottom:2px}.row{display:flex;align-items:center;gap:11px}.between{justify-content:space-between}.avatar{width:46px;height:46px;flex:0 0 46px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--cyan));display:grid;place-items:center;font-weight:850;overflow:hidden;color:#fff}.avatar img{width:100%;height:100%;object-fit:cover}.list-item{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}.list-item:last-child{border-bottom:0}.list-main{min-width:0;flex:1}.list-main strong,.list-main small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.list-main small{color:var(--muted);margin-top:4px}.chat-head{display:flex;align-items:center;gap:10px;padding:8px 0 14px;border-bottom:1px solid var(--line)}.chat-head .list-main{flex:1}.messages{height:min(56dvh,560px);overflow:auto;padding:12px 2px;display:flex;flex-direction:column;gap:9px}.bubble{max-width:84%;padding:10px 12px;border-radius:15px;background:var(--panel2);align-self:flex-start;overflow-wrap:anywhere}.bubble.mine{align-self:flex-end;background:#49327c}.bubble small{display:block;color:#d1c8e5;font-size:10px;margin-top:5px;text-align:right}.bubble img,.bubble video{max-width:100%;border-radius:10px;display:block}.composer{display:flex;gap:7px;align-items:center}.composer input{flex:1;min-width:0}.composer button{padding:12px}.status-circles{display:flex;gap:15px;overflow-x:auto;padding:8px 0}.status-person{min-width:74px;text-align:center;cursor:pointer}.status-ring{width:62px;height:62px;border-radius:50%;padding:3px;margin:auto;background:linear-gradient(135deg,var(--purple),var(--cyan))}.status-ring.seen{background:#696477}.status-avatar{height:100%;width:100%;border:3px solid var(--panel);border-radius:50%;background:var(--panel2);display:grid;place-items:center;font-size:24px;overflow:hidden}.status-avatar img{width:100%;height:100%;object-fit:cover}.status-person p{font-size:11px;margin:6px 0;color:var(--muted);max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.status-preview{width:100%;max-height:240px;object-fit:contain;border-radius:12px;background:#08070c}.status-entry{padding:12px 0;border-bottom:1px solid var(--line)}.profile-cover{text-align:center}.profile-cover .avatar{width:84px;height:84px;margin:0 auto 10px}.badge{font-size:11px;color:var(--cyan)}.call-overlay,.status-overlay{position:fixed;inset:0;background:#08070cf5;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}.call-panel{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;text-align:center}.call-person{padding:18px}.call-person .avatar{width:82px;height:82px;margin:auto}.call-videos{position:relative;min-height:180px}.call-videos video{background:#000;width:100%;max-height:52vh;border-radius:14px;object-fit:cover}.call-videos #orvexLocalVideo{position:absolute;right:10px;bottom:10px;width:105px;height:145px;border:2px solid white}.call-controls,.call-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px}.status-view{width:min(520px,100%);max-height:95dvh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px}.status-media{width:100%;max-height:65dvh;object-fit:contain;background:#000;border-radius:12px}.status-progress{height:3px;background:#554e66;border-radius:8px;margin-bottom:12px}.status-progress span{display:block;height:100%;background:var(--cyan);width:100%}.notice{font-size:13px;color:var(--muted);min-height:18px;margin-top:8px}.empty{text-align:center;padding:28px 10px;color:var(--muted)}.file-label{display:inline-block;padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;cursor:pointer}#photoInput,#statusFile,#avatarFile{display:none}
-@media(min-width:700px){.main{padding:22px 26px 100px}.messages{height:520px}}
-</style>
-  <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#7c3aed">
-</head>
-<body>
-<div id="auth" class="auth-wrap">
-  <div class="auth-logo">ORVEX <span>CHAT</span></div>
-  <div class="card">
-    <div class="tabs"><button id="loginTab" class="active" type="button">Log in</button><button id="signupTab" type="button">Create account</button></div>
-    <form id="authForm">
-      <div id="nameFields" class="hidden">
-        <div class="field"><label for="displayName">Display name</label><input id="displayName" autocomplete="name" maxlength="60"></div>
-        <div class="field"><label for="username">Username</label><input id="username" autocomplete="username" maxlength="24" placeholder="e.g. orvexuser"></div>
-      </div>
-      <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required></div>
-      <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="6" required></div>
-      <button id="submitBtn" class="primary wide" type="submit">Log in</button>
-      <p id="authMessage" class="notice" role="status"></p>
-      <button id="resendBtn" class="secondary wide hidden" type="button">Resend confirmation email</button>
-    </form>
-  </div>
-  <p class="hint" style="text-align:center">Private conversations. Your account is protected by Supabase authentication.</p>
+<!DOCTYPE html>  <html lang="en">  
+<head>  
+<meta charset="UTF-8">  
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">  
+<meta name="theme-color" content="#171329">  
+<meta name="description" content="ORVEX CHAT — private messaging, status updates and calls.">  
+<link rel="manifest" href="/manifest.webmanifest">  
+<title>ORVEX CHAT</title>  
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>  
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>  
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>  
+<style>  
+:root{--bg:#100e19;--panel:#1b1828;--panel2:#242036;--line:#332d49;--text:#f7f4ff;--muted:#aaa3bd;--purple:#8b5cf6;--cyan:#39d5e6;--danger:#ef476f;--green:#25c78a}  
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}button,input,textarea{font:inherit}button{cursor:pointer;border:0}button:disabled{opacity:.55;cursor:not-allowed}.hidden{display:none!important}.app-shell{max-width:900px;margin:auto;min-height:100dvh;background:var(--bg);display:flex;flex-direction:column}.topbar{height:64px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;background:#171329;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}.brand{font-weight:900;letter-spacing:1px;font-size:20px}.brand span{color:var(--cyan)}.top-actions{display:flex;gap:8px}.icon-btn,.soft-btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:9px 12px}.main{flex:1;padding:14px 14px 88px}.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}.muted,.hint{color:var(--muted)}.hint{font-size:12px}.primary{background:linear-gradient(110deg,var(--purple),#6654e8);color:white;border-radius:12px;padding:12px 16px;font-weight:750}.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px 14px}.danger{background:var(--danger);color:white;border-radius:12px;padding:11px 14px}.wide{width:100%}input,textarea{width:100%;background:#100e19;color:var(--text);border:1px solid var(--line);border-radius:11px;padding:12px;outline:none}input:focus,textarea:focus{border-color:var(--purple)}textarea{resize:vertical;min-height:76px}.field{margin:10px 0}.field label{display:block;color:var(--muted);font-size:13px;margin:0 0 6px}.auth-wrap{max-width:440px;margin:6vh auto;padding:16px}.auth-logo{text-align:center;font-size:30px;font-weight:950;margin:20px}.auth-logo span{color:var(--cyan)}.tabs{display:flex;gap:8px;margin-bottom:14px}.tabs button{flex:1;padding:11px;border-radius:10px;background:var(--panel2);color:var(--muted)}.tabs button.active{background:var(--purple);color:white}.screen{display:none}.screen.active{display:block}.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(900px,100%);display:grid;grid-template-columns:repeat(5,1fr);background:#171329;border-top:1px solid var(--line);padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:20}.nav button{background:transparent;color:var(--muted);font-size:11px;padding:5px 2px}.nav button.active{color:var(--cyan)}.nav b{display:block;font-size:19px;margin-bottom:2px}.row{display:flex;align-items:center;gap:11px}.between{justify-content:space-between}.avatar{width:46px;height:46px;flex:0 0 46px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--cyan));display:grid;place-items:center;font-weight:850;overflow:hidden;color:#fff}.avatar img{width:100%;height:100%;object-fit:cover}.list-item{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}.list-item:last-child{border-bottom:0}.list-main{min-width:0;flex:1}.list-main strong,.list-main small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.list-main small{color:var(--muted);margin-top:4px}.chat-head{display:flex;align-items:center;gap:10px;padding:8px 0 14px;border-bottom:1px solid var(--line)}.chat-head .list-main{flex:1}.messages{height:min(56dvh,560px);overflow:auto;padding:12px 2px;display:flex;flex-direction:column;gap:9px}.bubble{max-width:84%;padding:10px 12px;border-radius:15px;background:var(--panel2);align-self:flex-start;overflow-wrap:anywhere}.bubble.mine{align-self:flex-end;background:#49327c}.bubble small{display:block;color:#d1c8e5;font-size:10px;margin-top:5px;text-align:right}.bubble img,.bubble video{max-width:100%;border-radius:10px;display:block}.composer{display:flex;gap:7px;align-items:center}.composer input{flex:1;min-width:0}.composer button{padding:12px}.status-circles{display:flex;gap:15px;overflow-x:auto;padding:8px 0}.status-person{min-width:74px;text-align:center;cursor:pointer}.status-ring{width:62px;height:62px;border-radius:50%;padding:3px;margin:auto;background:linear-gradient(135deg,var(--purple),var(--cyan))}.status-ring.seen{background:#696477}.status-avatar{height:100%;width:100%;border:3px solid var(--panel);border-radius:50%;background:var(--panel2);display:grid;place-items:center;font-size:24px;overflow:hidden}.status-avatar img{width:100%;height:100%;object-fit:cover}.status-person p{font-size:11px;margin:6px 0;color:var(--muted);max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.status-preview{width:100%;max-height:240px;object-fit:contain;border-radius:12px;background:#08070c}.status-entry{padding:12px 0;border-bottom:1px solid var(--line)}.profile-cover{text-align:center}.profile-cover .avatar{width:84px;height:84px;margin:0 auto 10px}.badge{font-size:11px;color:var(--cyan)}.call-overlay,.status-overlay{position:fixed;inset:0;background:#08070cf5;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}.call-panel{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;text-align:center}.call-person{padding:18px}.call-person .avatar{width:82px;height:82px;margin:auto}.call-videos{position:relative;min-height:180px}.call-videos video{background:#000;width:100%;max-height:52vh;border-radius:14px;object-fit:cover}.call-videos #orvexLocalVideo{position:absolute;right:10px;bottom:10px;width:105px;height:145px;border:2px solid white}.call-controls,.call-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px}.status-view{width:min(520px,100%);max-height:95dvh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px}.status-media{width:100%;max-height:65dvh;object-fit:contain;background:#000;border-radius:12px}.status-progress{height:3px;background:#554e66;border-radius:8px;margin-bottom:12px}.status-progress span{display:block;height:100%;background:var(--cyan);width:100%}.notice{font-size:13px;color:var(--muted);min-height:18px;margin-top:8px}.empty{text-align:center;padding:28px 10px;color:var(--muted)}.file-label{display:inline-block;padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;cursor:pointer}#photoInput,#statusFile,#avatarFile{display:none}  
+@media(min-width:700px){.main{padding:22px 26px 100px}.messages{height:520px}}  
+</style>  
+  <link rel="manifest" href="/manifest.webmanifest">  
+<meta name="theme-color" content="#7c3aed">  
+</head>  
+<body>  
+<div id="auth" class="auth-wrap">  
+  <div class="auth-logo">ORVEX <span>CHAT</span></div>  
+  <div class="card">  
+    <div class="tabs"><button id="loginTab" class="active" type="button">Log in</button><button id="signupTab" type="button">Create account</button></div>  
+    <form id="authForm">  
+      <div id="nameFields" class="hidden">  
+        <div class="field"><label for="displayName">Display name</label><input id="displayName" autocomplete="name" maxlength="60"></div>  
+        <div class="field"><label for="username">Username</label><input id="username" autocomplete="username" maxlength="24" placeholder="e.g. orvexuser"></div>  
+      </div>  
+      <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required></div>  
+      <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="6" required></div>  
+      <button id="submitBtn" class="primary wide" type="submit">Log in</button>  
+      <p id="authMessage" class="notice" role="status"></p>  
+      <button id="resendBtn" class="secondary wide hidden" type="button">Resend confirmation email</button>  
+    </form>  
+  </div>  
+  <p class="hint" style="text-align:center">Private conversations. Your account is protected by Supabase authentication.</p>  
+</div>  <div id="app" class="app-shell hidden">  
+  <header class="topbar"><div class="brand">ORVEX <span>CHAT</span></div><div class="top-actions"><button class="icon-btn" id="installBtn" type="button">Install</button><button class="icon-btn" id="logoutBtn" type="button">Log out</button></div></header>  
+  <main class="main">  
+    <section id="chats" class="screen active">  
+      <div id="chatListCard" class="card"><div class="row between"><h2>Chats</h2><button class="secondary" id="refreshChatsBtn">Refresh</button></div><div id="chatList"><div class="empty">Loading chats…</div></div></div>  
+      <div id="chatWindow" class="card hidden">  
+        <div class="chat-head"><button id="backChatsBtn" class="secondary" type="button">←</button><div id="chatAvatar" class="avatar">O</div><div class="list-main"><strong id="chatTitle">Conversation</strong><small id="chatSubtitle">Private chat</small></div><button class="icon-btn" id="voiceCallBtn" type="button" aria-label="Voice call">☎</button><button class="icon-btn" id="videoCallBtn" type="button" aria-label="Video call">▣</button></div>  
+        <div id="messages" class="messages"><div class="empty">Say hello 👋</div></div>  
+        <p id="sendNotice" class="notice"></p>  
+        <div class="composer"><label class="file-label" for="photoInput">＋</label><input id="photoInput" type="file" accept="image/*,video/*"><button id="voiceBtn" class="secondary" type="button">🎙</button><input id="messageInput" placeholder="Message" maxlength="5000"><button id="sendBtn" class="primary" type="button">Send</button></div>  
+      </div>  
+    </section>  <section id="updates" class="screen">  
+  <div class="card"><div class="row between"><h2>Updates</h2><button id="refreshStatusesBtn" class="secondary">Refresh</button></div><h3>Recent status</h3><div id="statusCircles" class="status-circles"><div class="empty">Loading statuses…</div></div></div>  
+  <div class="card"><h3>Share a status</h3><label class="file-label" for="statusFile">Choose photo or video</label><input id="statusFile" type="file" accept="image/*,video/*"><p id="statusFileName" class="hint">No file selected</p><div class="field"><label for="statusCaption">Caption (up to 500 characters)</label><textarea id="statusCaption" maxlength="500" placeholder="Add a caption…"></textarea></div><button id="postStatusBtn" class="primary wide" type="button">Share status</button><p id="statusNotice" class="notice" role="status"></p></div>  
+  <div class="card"><h3>My status and viewers</h3><div id="statusList"><div class="empty">Your shared statuses will appear here.</div></div></div>  
+</section>  
+
+<section id="calls" class="screen"><div class="card"><h2>Calls</h2><p class="muted">Your recent calls will appear here.</p><div id="orvexCallHistory"><div class="empty">No recent calls to show.</div></div></div></section>  
+
+<section id="friends" class="screen"><div class="card"><h2>Find people</h2><div class="field"><input id="friendSearch" placeholder="Search username or display name"></div><button id="searchFriendsBtn" class="primary wide">Search</button><p id="friendNotice" class="notice"></p><div id="friendResults"></div></div><div class="card"><h3>Contacts</h3><p class="hint">Search ORVEX users by their username. Phone contact syncing is not enabled in this clean build.</p></div></section>  
+
+<section id="profile" class="screen">  
+  <div class="card profile-cover"><div id="profilePhoto" class="avatar">O</div><h2 id="profileName">Your profile</h2><p id="profileUsername" class="muted">@username</p><p id="verificationBadge" class="badge">Account</p><label class="file-label" for="avatarFile">Change photo</label><input id="avatarFile" type="file" accept="image/*"><button id="removePhotoBtn" class="secondary">Remove photo</button></div>  
+  <div class="card"><h3>Edit profile</h3><div class="field"><label>Display name</label><input id="editDisplayName" maxlength="60"></div><div class="field"><label>Username</label><input id="editUsername" maxlength="24"></div><div class="field"><label>Bio</label><textarea id="editBio" maxlength="160"></textarea></div><button id="saveProfileBtn" class="primary wide">Save profile</button><p id="profileMessage" class="notice"></p><p id="profileEmail" class="hint"></p></div>  
+  <div class="card"><button id="enableNotificationsBtn" class="secondary wide">Enable message notifications</button><p id="notificationNotice" class="notice"></p></div>  
+</section>
+
+  </main>  
+  <nav class="nav">  
+    <button data-screen="chats" class="active"><b>▤</b>Chats</button><button data-screen="updates"><b>◉</b>Updates</button><button data-screen="calls"><b>☎</b>Calls</button><button data-screen="friends"><b>♧</b>Friends</button><button data-screen="profile"><b>☻</b>Profile</button>  
+  </nav>  
+</div>  <div id="statusViewer" class="status-overlay hidden">  
+  <div class="status-view">  
+    <div class="status-progress"><span></span></div>  <div class="row between">  
+  <strong id="statusViewerName">Status</strong>  
+  <button id="closeStatusBtn" class="secondary">Close</button>  
+</div>  
+
+<p id="statusViewerTime" class="hint"></p>  
+<div id="statusViewerMedia"></div>  
+<p id="statusViewerCaption"></p>  
+
+<div class="row between">  
+  <button id="statusLikeBtn" class="secondary">♡ Like</button>  
+  <button id="statusViewersBtn" class="secondary hidden">Views</button>  
+</div>  
+
+<dialog id="statusViewerListDialog"  
+  style="width:85%;max-width:380px;border:1px solid #454052;border-radius:18px;background:#1b1928;color:white;padding:20px;">  
+  <div class="row between">  
+    <strong>People who viewed your status</strong>  
+    <button id="closeStatusViewerList" class="secondary">Close</button>  
+  </div>  
+  <div id="statusViewerDetails" style="margin-top:16px;max-height:55vh;overflow-y:auto;"></div>  
+</dialog>  
+
+<div id="statusNavigation" class="row between" style="margin-top:12px">  
+  <button id="previousStatusBtn" class="secondary">Previous</button>  
+  <button id="nextStatusBtn" class="secondary">Next</button>  
 </div>
 
-<div id="app" class="app-shell hidden">
-  <header class="topbar"><div class="brand">ORVEX <span>CHAT</span></div><div class="top-actions"><button class="icon-btn" id="installBtn" type="button">Install</button><button class="icon-btn" id="logoutBtn" type="button">Log out</button></div></header>
-  <main class="main">
-    <section id="chats" class="screen active">
-      <div id="chatListCard" class="card"><div class="row between"><h2>Chats</h2><button class="secondary" id="refreshChatsBtn">Refresh</button></div><div id="chatList"><div class="empty">Loading chats…</div></div></div>
-      <div id="chatWindow" class="card hidden">
-        <div class="chat-head"><button id="backChatsBtn" class="secondary" type="button">←</button><div id="chatAvatar" class="avatar">O</div><div class="list-main"><strong id="chatTitle">Conversation</strong><small id="chatSubtitle">Private chat</small></div><button class="icon-btn" id="voiceCallBtn" type="button" aria-label="Voice call">☎</button><button class="icon-btn" id="videoCallBtn" type="button" aria-label="Video call">▣</button></div>
-        <div id="messages" class="messages"><div class="empty">Say hello 👋</div></div>
-        <p id="sendNotice" class="notice"></p>
-        <div class="composer"><label class="file-label" for="photoInput">＋</label><input id="photoInput" type="file" accept="image/*,video/*"><button id="voiceBtn" class="secondary" type="button">🎙</button><input id="messageInput" placeholder="Message" maxlength="5000"><button id="sendBtn" class="primary" type="button">Send</button></div>
-      </div>
-    </section>
-
-    <section id="updates" class="screen">
-      <div class="card"><div class="row between"><h2>Updates</h2><button id="refreshStatusesBtn" class="secondary">Refresh</button></div><h3>Recent status</h3><div id="statusCircles" class="status-circles"><div class="empty">Loading statuses…</div></div></div>
-      <div class="card"><h3>Share a status</h3><label class="file-label" for="statusFile">Choose photo or video</label><input id="statusFile" type="file" accept="image/*,video/*"><p id="statusFileName" class="hint">No file selected</p><div class="field"><label for="statusCaption">Caption (up to 500 characters)</label><textarea id="statusCaption" maxlength="500" placeholder="Add a caption…"></textarea></div><button id="postStatusBtn" class="primary wide" type="button">Share status</button><p id="statusNotice" class="notice" role="status"></p></div>
-      <div class="card"><h3>My status and viewers</h3><div id="statusList"><div class="empty">Your shared statuses will appear here.</div></div></div>
-    </section>
-
-    <section id="calls" class="screen"><div class="card"><h2>Calls</h2><p class="muted">Your recent calls will appear here.</p><div id="orvexCallHistory"><div class="empty">No recent calls to show.</div></div></div></section>
-
-    <section id="friends" class="screen"><div class="card"><h2>Find people</h2><div class="field"><input id="friendSearch" placeholder="Search username or display name"></div><button id="searchFriendsBtn" class="primary wide">Search</button><p id="friendNotice" class="notice"></p><div id="friendResults"></div></div><div class="card"><h3>Contacts</h3><p class="hint">Search ORVEX users by their username. Phone contact syncing is not enabled in this clean build.</p></div></section>
-
-    <section id="profile" class="screen">
-      <div class="card profile-cover"><div id="profilePhoto" class="avatar">O</div><h2 id="profileName">Your profile</h2><p id="profileUsername" class="muted">@username</p><p id="verificationBadge" class="badge">Account</p><label class="file-label" for="avatarFile">Change photo</label><input id="avatarFile" type="file" accept="image/*"><button id="removePhotoBtn" class="secondary">Remove photo</button></div>
-      <div class="card"><h3>Edit profile</h3><div class="field"><label>Display name</label><input id="editDisplayName" maxlength="60"></div><div class="field"><label>Username</label><input id="editUsername" maxlength="24"></div><div class="field"><label>Bio</label><textarea id="editBio" maxlength="160"></textarea></div><button id="saveProfileBtn" class="primary wide">Save profile</button><p id="profileMessage" class="notice"></p><p id="profileEmail" class="hint"></p></div>
-      <div class="card"><button id="enableNotificationsBtn" class="secondary wide">Enable message notifications</button><p id="notificationNotice" class="notice"></p></div>
-    </section>
-  </main>
-  <nav class="nav">
-    <button data-screen="chats" class="active"><b>▤</b>Chats</button><button data-screen="updates"><b>◉</b>Updates</button><button data-screen="calls"><b>☎</b>Calls</button><button data-screen="friends"><b>♧</b>Friends</button><button data-screen="profile"><b>☻</b>Profile</button>
-  </nav>
-</div>
-
-
-<div id="statusViewer" class="status-overlay hidden">
-  <div class="status-view">
-    <div class="status-progress"><span></span></div>
-
-    <div class="row between">
-      <strong id="statusViewerName">Status</strong>
-      <button id="closeStatusBtn" class="secondary">Close</button>
-    </div>
-
-    <p id="statusViewerTime" class="hint"></p>
-    <div id="statusViewerMedia"></div>
-    <p id="statusViewerCaption"></p>
-
-    <div class="row between">
-      <button id="statusLikeBtn" class="secondary">♡ Like</button>
-      <button id="statusViewersBtn" class="secondary hidden">Views</button>
-    </div>
-
-    <dialog id="statusViewerListDialog"
-      style="width:85%;max-width:380px;border:1px solid #454052;border-radius:18px;background:#1b1928;color:white;padding:20px;">
-      <div class="row between">
-        <strong>People who viewed your status</strong>
-        <button id="closeStatusViewerList" class="secondary">Close</button>
-      </div>
-      <div id="statusViewerDetails" style="margin-top:16px;max-height:55vh;overflow-y:auto;"></div>
-    </dialog>
-
-    <div id="statusNavigation" class="row between" style="margin-top:12px">
-      <button id="previousStatusBtn" class="secondary">Previous</button>
-      <button id="nextStatusBtn" class="secondary">Next</button>
-    </div>
-  </div>
-</div>
+  </div>  
+</div>  <div id="orvexCallOverlay" class="call-overlay hidden"><div class="call-panel"><div class="row between"><strong>ORVEX CHAT</strong><span id="orvexCallType">Voice call</span></div><div class="call-person"><div id="orvexCallAvatar" class="avatar">O</div><h2 id="orvexCallName">ORVEX User</h2><p id="orvexCallStatus" class="muted">Calling…</p></div><div class="call-videos"><video id="orvexRemoteVideo" autoplay playsinline></video><video id="orvexLocalVideo" autoplay muted playsinline></video></div><div class="call-controls"><button id="orvexMuteBtn" class="secondary">Mute</button><button id="orvexCameraBtn" class="secondary">Camera off</button><button id="orvexFlipCameraBtn" class="secondary">Flip</button></div><div class="call-actions"><button id="orvexAcceptBtn" class="primary">Accept</button><button id="orvexDeclineBtn" class="danger">Decline</button><button id="orvexEndBtn" class="danger">End call</button></div></div></div>  <script>  
+(() => {  
+"use strict";  
+const SUPABASE_URL = "https://xbsbhkraqfzwflhgvbzp.supabase.co";  
+const SUPABASE_ANON_KEY = "sb_publishable_zmssX5bLhG5sgGynDCkLDw_mNV3xpc9";  
+const FIREBASE_CONFIG = {apiKey:"AIzaSyCDeHoNgBG-ZX8PhE27YDuYY3hs8eprMBQ",authDomain:"orvex-chat.firebaseapp.com",projectId:"orvex-chat",storageBucket:"orvex-chat.firebasestorage.app",messagingSenderId:"392914138409",appId:"1:392914138409:web:1814499f9a1f60d981f338"};  
+const FIREBASE_VAPID_KEY = "BFwM3Q7fpPVoLVeAKAqYBCG1yEnSLUNcZay4DnK67gLUYh7braSxOTftw_Irtor-tPpHqH4nq7jFk_ImF7qtFpU";  
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);  
+let currentUser=null, profile=null, authMode="login", activeConversation=null, activePeer=null, messagesChannel=null, chatChannel=null, statusItems=[], statusIndex=0, mediaRecorder=null, voiceChunks=[], callState={call:null,pc:null,local:null,remote:null,channel:null,initiator:false,muted:false,cameraOff:false}, deferredInstall=null;  
+const $=id=>document.getElementById(id);  
+const safe=(s="")=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));  
+const initials=s=>(String(s||"O").trim().charAt(0)||"O").toUpperCase();  
+const stamp=s=>{try{return new Date(s).toLocaleString()}catch{return ""}};  
+const note=(id,msg)=>{if($(id))$(id).textContent=msg||""};  
+const errText=e=>e?.message||String(e||"Something went wrong");  
+function showAuthMessage(msg){note("authMessage",msg)}  
   
-<div id="orvexCallOverlay" class="call-overlay hidden"><div class="call-panel"><div class="row between"><strong>ORVEX CHAT</strong><span id="orvexCallType">Voice call</span></div><div class="call-person"><div id="orvexCallAvatar" class="avatar">O</div><h2 id="orvexCallName">ORVEX User</h2><p id="orvexCallStatus" class="muted">Calling…</p></div><div class="call-videos"><video id="orvexRemoteVideo" autoplay playsinline></video><video id="orvexLocalVideo" autoplay muted playsinline></video></div><div class="call-controls"><button id="orvexMuteBtn" class="secondary">Mute</button><button id="orvexCameraBtn" class="secondary">Camera off</button><button id="orvexFlipCameraBtn" class="secondary">Flip</button></div><div class="call-actions"><button id="orvexAcceptBtn" class="primary">Accept</button><button id="orvexDeclineBtn" class="danger">Decline</button><button id="orvexEndBtn" class="danger">End call</button></div></div></div>
-
-<script>
-(() => {
-"use strict";
-const SUPABASE_URL = "https://xbsbhkraqfzwflhgvbzp.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_zmssX5bLhG5sgGynDCkLDw_mNV3xpc9";
-const FIREBASE_CONFIG = {apiKey:"AIzaSyCDeHoNgBG-ZX8PhE27YDuYY3hs8eprMBQ",authDomain:"orvex-chat.firebaseapp.com",projectId:"orvex-chat",storageBucket:"orvex-chat.firebasestorage.app",messagingSenderId:"392914138409",appId:"1:392914138409:web:1814499f9a1f60d981f338"};
-const FIREBASE_VAPID_KEY = "BFwM3Q7fpPVoLVeAKAqYBCG1yEnSLUNcZay4DnK67gLUYh7braSxOTftw_Irtor-tPpHqH4nq7jFk_ImF7qtFpU";
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-let currentUser=null, profile=null, authMode="login", activeConversation=null, activePeer=null, messagesChannel=null, chatChannel=null, statusItems=[], statusIndex=0, mediaRecorder=null, voiceChunks=[], callState={call:null,pc:null,local:null,remote:null,channel:null,initiator:false,muted:false,cameraOff:false}, deferredInstall=null;
-const $=id=>document.getElementById(id);
-const safe=(s="")=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const initials=s=>(String(s||"O").trim().charAt(0)||"O").toUpperCase();
-const stamp=s=>{try{return new Date(s).toLocaleString()}catch{return ""}};
-const note=(id,msg)=>{if($(id))$(id).textContent=msg||""};
-const errText=e=>e?.message||String(e||"Something went wrong");
-function showAuthMessage(msg){note("authMessage",msg)}
-
-
-function showScreen(name, fromBackButton = false) {
-  document.querySelectorAll(".screen").forEach(x =>
-    x.classList.toggle("active", x.id === name)
-  );
-
-  document.querySelectorAll(".nav button").forEach(x =>
-    x.classList.toggle("active", x.dataset.screen === name)
-  );
-
-  if (name === "updates") loadStatuses();
-  if (name === "chats") loadChats();
-
-  // Save each screen in browser history
-  if (!fromBackButton) {
-    history.pushState(
-      { orvexScreen: name },
-      "",
-      "#" + name
-    );
-  }
-}
-
-// Handle Android back button
-window.addEventListener("popstate", function () {
-  const active = document.querySelector(".screen.active");
-
-  if (!active || active.id !== "chats") {
-    showScreen("chats", true);
-  }
-});
-
-// Create initial Chats history
-history.replaceState(
-  { orvexScreen: "chats" },
-  "",
-  "#chats"
-);
-
-history.pushState(
-  { orvexScreen: "chats" },
-  "",
-  "#chats"
-);
-       
-
   
-function setAuthMode(mode){authMode=mode;$("loginTab").classList.toggle("active",mode==="login");$("signupTab").classList.toggle("active",mode==="signup");$("nameFields").classList.toggle("hidden",mode!=="signup");$("submitBtn").textContent=mode==="login"?"Log in":"Create account";$("password").autocomplete=mode==="login"?"current-password":"new-password";showAuthMessage("");$("resendBtn").classList.add("hidden")}
-async function loadProfile(){
-  const meta=currentUser.user_metadata||{};
-  const fallbackName=meta.display_name||meta.full_name||currentUser.email?.split("@")[0]||"ORVEX User";
-  const {data,error}=await db.from("orvex_chat_profiles").select("*").eq("id",currentUser.id).maybeSingle();
-  if(error)console.warn("Profile read:",error.message);
-  profile=data||{
-    id:currentUser.id,
-    email:currentUser.email,
-    display_name:fallbackName,
-    username:meta.username||"",
-    avatar_url:"",
-    bio:""
-  };
-
-  // Ensure older accounts and accounts created before email confirmation have a profile row.
-  if(!data){
-    const payload={
-  id:currentUser.id,
-  display_name:profile.display_name,
-  username:profile.username||null,
-  bio:profile.bio||""
-};
-    const saved=await db.from("orvex_chat_profiles")
-      .upsert(payload,{onConflict:"id"})
-      .select("*")
-      .maybeSingle();
-    if(saved.error){
-      console.warn("Profile auto-create:",saved.error.message);
-    }else if(saved.data){
-      profile=saved.data;
-    }
-  }
-  renderProfile();
-}
+function showScreen(name, fromBackButton = false) {  
+  document.querySelectorAll(".screen").forEach(x =>  
+    x.classList.toggle("active", x.id === name)  
+  );  
+  
+  document.querySelectorAll(".nav button").forEach(x =>  
+    x.classList.toggle("active", x.dataset.screen === name)  
+  );  
+  
+  if (name === "updates") loadStatuses();  
+  if (name === "chats") loadChats();  
+  
+  // Save each screen in browser history  
+  if (!fromBackButton) {  
+    history.pushState(  
+      { orvexScreen: name },  
+      "",  
+      "#" + name  
+    );  
+  }  
+}  
+  
+// Handle Android back button  
+window.addEventListener("popstate", function () {  
+  const active = document.querySelector(".screen.active");  
+  
+  if (!active || active.id !== "chats") {  
+    showScreen("chats", true);  
+  }  
+});  
+  
+// Create initial Chats history  
+history.replaceState(  
+  { orvexScreen: "chats" },  
+  "",  
+  "#chats"  
+);  
+  
+history.pushState(  
+  { orvexScreen: "chats" },  
+  "",  
+  "#chats"  
+);  
+         
+  
+    
+function setAuthMode(mode){authMode=mode;$("loginTab").classList.toggle("active",mode==="login");$("signupTab").classList.toggle("active",mode==="signup");$("nameFields").classList.toggle("hidden",mode!=="signup");$("submitBtn").textContent=mode==="login"?"Log in":"Create account";$("password").autocomplete=mode==="login"?"current-password":"new-password";showAuthMessage("");$("resendBtn").classList.add("hidden")}  
+async function loadProfile(){  
+  const meta=currentUser.user_metadata||{};  
+  const fallbackName=meta.display_name||meta.full_name||currentUser.email?.split("@")[0]||"ORVEX User";  
+  const {data,error}=await db.from("orvex_chat_profiles").select("*").eq("id",currentUser.id).maybeSingle();  
+  if(error)console.warn("Profile read:",error.message);  
+  profile=data||{  
+    id:currentUser.id,  
+    email:currentUser.email,  
+    display_name:fallbackName,  
+    username:meta.username||"",  
+    avatar_url:"",  
+    bio:""  
+  };  
+  
+  // Ensure older accounts and accounts created before email confirmation have a profile row.  
+  if(!data){  
+    const payload={  
+  id:currentUser.id,  
+  display_name:profile.display_name,  
+  username:profile.username||null,  
+  bio:profile.bio||""  
+};  
+    const saved=await db.from("orvex_chat_profiles")  
+      .upsert(payload,{onConflict:"id"})  
+      .select("*")  
+      .maybeSingle();  
+    if(saved.error){  
+      console.warn("Profile auto-create:",saved.error.message);  
+    }else if(saved.data){  
+      profile=saved.data;  
+    }  
+  }  
+  renderProfile();  
+}  
 function renderProfile(){const name=profile.display_name||"ORVEX User",username=profile.username||"";$("profileName").textContent=name;$("profileUsername").textContent=username?"@"+username:"Username not set";$("verificationBadge").textContent=currentUser?.email_confirmed_at?"Email verified":"Email account";$("profileEmail").textContent=currentUser?.email||"";$("editDisplayName").value=name;$("editUsername").value=username;$("editBio").value=profile.bio||"";setAvatar($("profilePhoto"),profile.avatar_url,name)}
-function setAvatar(el,url,name){el.innerHTML=url?`<img src="${safe(url)}" alt="">`:safe(initials(name))}
+function setAvatar(el,url,name){el.innerHTML=url?<img src="${safe(url)}" alt="">:safe(initials(name))}
 async function loadApp(user){currentUser=user;$("auth").classList.add("hidden");$("app").classList.remove("hidden");await loadProfile();await Promise.allSettled([loadChats(),loadStatuses(),loadCallHistory()]);setupPresenceAndRealtime();initializeForegroundNotifications()}
 async function signOut(){await db.auth.signOut();location.reload()}
 $("loginTab").onclick=()=>setAuthMode("login");$("signupTab").onclick=()=>setAuthMode("signup");$("logoutBtn").onclick=signOut;
 
 $("authForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
+e.preventDefault();
 
-  const btn = $("submitBtn");
-  btn.disabled = true;
+const btn = $("submitBtn");
+btn.disabled = true;
 
-  showAuthMessage(
-    authMode === "login" ? "Signing in..." : "Creating account..."
-  );
+showAuthMessage(
+authMode === "login" ? "Signing in..." : "Creating account..."
+);
 
-  try {
-    const email = $("email").value.trim();
-    const password = $("password").value;
-    let result;
+try {
+const email = $("email").value.trim();
+const password = $("password").value;
+let result;
 
-    if (authMode === "login") {
-      result = await db.auth.signInWithPassword({
-        email,
-        password
-      });
-    } else {
-      const username = $("username").value.trim().toLowerCase();
-      const display_name = $("displayName").value.trim();
+if (authMode === "login") {  
+  result = await db.auth.signInWithPassword({  
+    email,  
+    password  
+  });  
+} else {  
+  const username = $("username").value.trim().toLowerCase();  
+  const display_name = $("displayName").value.trim();  
 
-      if (!/^[a-z0-9_]{3,24}$/.test(username)) {
-        throw new Error("Username must be 3–24 characters: letters, numbers or underscore.");
-      }
-      if (!display_name) {
-        throw new Error("Enter your display name.");
-      }
+  if (!/^[a-z0-9_]{3,24}$/.test(username)) {  
+    throw new Error("Username must be 3–24 characters: letters, numbers or underscore.");  
+  }  
+  if (!display_name) {  
+    throw new Error("Enter your display name.");  
+  }  
 
-      result = await db.auth.signUp({
-        email,
-        password,
-        options: { data: { display_name, username } }
-      });
+  result = await db.auth.signUp({  
+    email,  
+    password,  
+    options: { data: { display_name, username } }  
+  });  
 
-      if (result.error) throw result.error;
+  if (result.error) throw result.error;  
 
-      // Create the public profile immediately, including when email confirmation is enabled.
-      if (result.data.user) {
-        const { error: profileError } = await db
-          .from("orvex_chat_profiles")
-          .upsert({
-  id: result.data.user.id,
-  display_name,
-  username
-}, { onConflict: "id" });
+  // Create the public profile immediately, including when email confirmation is enabled.  
+  if (result.data.user) {  
+    const { error: profileError } = await db  
+      .from("orvex_chat_profiles")  
+      .upsert({  
+        id: result.data.user.id,  
+        email,  
+        display_name,  
+        username  
+      }, { onConflict: "id" });  
 
-        if (profileError) {
-          console.warn("Profile creation:", profileError.message);
-          showAuthMessage("Account created, but profile setup needs attention: " + profileError.message);
-        }
-      }
+    if (profileError) {  
+      console.warn("Profile creation:", profileError.message);  
+      showAuthMessage("Account created, but profile setup needs attention: " + profileError.message);  
+    }  
+  }  
 
-      if (result.data.user && !result.data.session) {
-        if (!$("authMessage").textContent.includes("profile setup needs attention")) {
-          showAuthMessage("Account created. Check your email and confirm your account, then log in.");
-        }
-        $("resendBtn").classList.remove("hidden");
-        return;
-      }
-    }
+  if (result.data.user && !result.data.session) {  
+    if (!$("authMessage").textContent.includes("profile setup needs attention")) {  
+      showAuthMessage("Account created. Check your email and confirm your account, then log in.");  
+    }  
+    $("resendBtn").classList.remove("hidden");  
+    return;  
+  }  
+}  
 
-    if (result.error) throw result.error;
+if (result.error) throw result.error;  
 
-    if (result.data.session) {
-      await loadApp(result.data.user);
-    } else {
-      showAuthMessage("Check your email to confirm your account.");
-    }
+if (result.data.session) {  
+  await loadApp(result.data.user);  
+} else {  
+  showAuthMessage("Check your email to confirm your account.");  
+}
 
-  } catch (err) {
-    showAuthMessage(errText(err));
-  } finally {
-    btn.disabled = false;
-  }
+} catch (err) {
+showAuthMessage(errText(err));
+} finally {
+btn.disabled = false;
+}
 });
-  
+
 $("resendBtn").onclick=async()=>{const email=$("email").value.trim();if(!email)return showAuthMessage("Enter your email first.");const {error}=await db.auth.resend({type:"signup",email});showAuthMessage(error?errText(error):"Confirmation email sent.")};
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showScreen(b.dataset.screen)));
 $("refreshChatsBtn").onclick=loadChats;$("refreshStatusesBtn").onclick=loadStatuses;$("backChatsBtn").onclick=closeChat;
 function closeChat() {
-  $("chatWindow").classList.add("hidden");
-  $("chatListCard").classList.remove("hidden");
-  activeConversation = null;
-  activePeer = null;
+$("chatWindow").classList.add("hidden");
+$("chatListCard").classList.remove("hidden");
+activeConversation = null;
+activePeer = null;
 
-  if (messagesChannel) {
-    db.removeChannel(messagesChannel);
-    messagesChannel = null;
-  }
+if (messagesChannel) {
+db.removeChannel(messagesChannel);
+messagesChannel = null;
+}
 }
 
-
 async function loadChats() {
-  if (!currentUser) return;
+if (!currentUser) return;
 
-  const host = $("chatList");
-  host.innerHTML = '<div class="empty">Loading chats…</div>';
+const host = $("chatList");
+host.innerHTML = '<div class="empty">Loading chats…</div>';
 
-  try {
-    const { data: parts, error } = await db
-      .from("orvex_chat_participants")
-      .select("conversation_id")
-      .eq("user_id", currentUser.id);
+try {
+const { data: parts, error } = await db
+.from("orvex_chat_participants")
+.select("conversation_id")
+.eq("user_id", currentUser.id);
 
-    if (error) throw error;
+if (error) throw error;  
 
-    const ids = [...new Set((parts || []).map(x => x.conversation_id))];
+const ids = [...new Set((parts || []).map(x => x.conversation_id))];  
 
-    const navButton = document.querySelector('.nav button[data-screen="chats"]');
-    let navBadge = document.getElementById("orvexUnreadChatsBadge");
+const navButton = document.querySelector('.nav button[data-screen="chats"]');  
+let navBadge = document.getElementById("orvexUnreadChatsBadge");  
 
-    if (navButton && !navBadge) {
-      navBadge = document.createElement("span");
-      navBadge.id = "orvexUnreadChatsBadge";
-      navBadge.style.cssText = "display:none;background:#e53935;color:white;border-radius:20px;padding:2px 6px;font-size:11px;font-weight:bold;margin-left:5px;";
-      navButton.appendChild(navBadge);
-    }
+if (navButton && !navBadge) {  
+  navBadge = document.createElement("span");  
+  navBadge.id = "orvexUnreadChatsBadge";  
+  navBadge.style.cssText = "display:none;background:#e53935;color:white;border-radius:20px;padding:2px 6px;font-size:11px;font-weight:bold;margin-left:5px;";  
+  navButton.appendChild(navBadge);  
+}  
 
-    if (!ids.length) {
-      host.innerHTML = '<div class="empty">No chats yet. Find someone in Friends to start a conversation.</div>';
-      if (navBadge) navBadge.style.display = "none";
-      return;
-    }
+if (!ids.length) {  
+  host.innerHTML = '<div class="empty">No chats yet. Find someone in Friends to start a conversation.</div>';  
+  if (navBadge) navBadge.style.display = "none";  
+  return;  
+}  
 
-    const { data: allParts, error: pErr } = await db
-      .from("orvex_chat_participants")
-      .select("conversation_id,user_id")
-      .in("conversation_id", ids);
+const { data: allParts, error: pErr } = await db  
+  .from("orvex_chat_participants")  
+  .select("conversation_id,user_id")  
+  .in("conversation_id", ids);  
 
-    if (pErr) throw pErr;
+if (pErr) throw pErr;  
 
-    const peers = [...new Set(
-      (allParts || [])
-        .filter(x => x.user_id !== currentUser.id)
-        .map(x => x.user_id)
-    )];
+const peers = [...new Set(  
+  (allParts || [])  
+    .filter(x => x.user_id !== currentUser.id)  
+    .map(x => x.user_id)  
+)];  
 
-    let profs = [];
+let profs = [];  
 
-    if (peers.length) {
-      const q = await db
-        .from("orvex_chat_profiles")
-        .select("id,display_name,username,avatar_url")
-        .in("id", peers);
+if (peers.length) {  
+  const q = await db  
+    .from("orvex_chat_profiles")  
+    .select("id,display_name,username,avatar_url")  
+    .in("id", peers);  
 
-      if (q.error) throw q.error;
-      profs = q.data || [];
-    }
+  if (q.error) throw q.error;  
+  profs = q.data || [];  
+}  
 
-    const last = await db
-      .from("orvex_chat_messages")
-      .select("conversation_id,content,created_at,sender_id")
-      .in("conversation_id", ids)
-      .order("created_at", { ascending: false });
+const last = await db  
+  .from("orvex_chat_messages")  
+  .select("conversation_id,content,created_at,sender_id")  
+  .in("conversation_id", ids)  
+  .order("created_at", { ascending: false });  
 
-    if (last.error) throw last.error;
+if (last.error) throw last.error;  
 
-    const latest = {};
+const latest = {};  
 
-    (last.data || []).forEach(m => {
-      if (!latest[m.conversation_id]) {
-        latest[m.conversation_id] = m;
-      }
-    });
+(last.data || []).forEach(m => {  
+  if (!latest[m.conversation_id]) {  
+    latest[m.conversation_id] = m;  
+  }  
+});  
 
-    const { data: unreadData, error: unreadError } = await db
-      .rpc("orvex_chat_get_unread_counts");
+const { data: unreadData, error: unreadError } = await db  
+  .rpc("orvex_chat_get_unread_counts");  
 
-    if (unreadError) throw unreadError;
+if (unreadError) throw unreadError;  
 
-    const unreadMap = {};
+const unreadMap = {};  
 
-    (unreadData || []).forEach(item => {
-      unreadMap[item.conversation_id] = Number(item.unread_count || 0);
-    });
+(unreadData || []).forEach(item => {  
+  unreadMap[item.conversation_id] = Number(item.unread_count || 0);  
+});  
 
-    const totalUnreadChats = Object.values(unreadMap)
-      .filter(count => count > 0).length;
+const totalUnreadChats = Object.values(unreadMap)  
+  .filter(count => count > 0).length;  
 
-    if (navBadge) {
-      navBadge.textContent = totalUnreadChats > 99 ? "99+" : totalUnreadChats;
-      navBadge.style.display = totalUnreadChats > 0 ? "inline-block" : "none";
-    }
+if (navBadge) {  
+  navBadge.textContent = totalUnreadChats > 99 ? "99+" : totalUnreadChats;  
+  navBadge.style.display = totalUnreadChats > 0 ? "inline-block" : "none";  
+}  
 
-    host.innerHTML = "";
+host.innerHTML = "";  
 
-    ids.forEach(id => {
-      const peer = (allParts || []).find(
-        x => x.conversation_id === id && x.user_id !== currentUser.id
-      )?.user_id;
+ids.forEach(id => {  
+  const peer = (allParts || []).find(  
+    x => x.conversation_id === id && x.user_id !== currentUser.id  
+  )?.user_id;  
 
-      const p = profs.find(x => x.id === peer) || {
-        id: peer,
-        display_name: "",
-        username: "",
-        avatar_url: ""
-      };
-  const label = p.display_name || p.username || "Profile unavailable";
-      const m = latest[id];
-      const unread = unreadMap[id] || 0;
+  const p = profs.find(x => x.id === peer) || {  
+    id: peer,  
+    display_name: "",  
+    username: "",  
+    avatar_url: ""  
+  };  
 
-      const el = document.createElement("div");
-      el.className = "list-item";
+  const label = p.display_name || p.username || "Profile unavailable";  
+  const m = latest[id];  
+  const unread = unreadMap[id] || 0;  
 
-      el.innerHTML = `
-        <div class="avatar">
-          ${p.avatar_url
-            ? `<img src="${safe(p.avatar_url)}" alt="">`
-            : safe(initials(label))}
-        </div>
-        <div class="list-main">
-          <strong>${safe(label)}</strong>
-          <small>${safe(m?.content || "Open conversation")}</small>
-        </div>
-        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;">
-          <small class="hint">${m ? stamp(m.created_at) : ""}</small>
-          ${unread > 0
-            ? `<span style="background:#20c76a;color:white;border-radius:20px;min-width:20px;height:20px;padding:0 6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;">${unread > 99 ? "99+" : unread}</span>`
-            : ""}
-        </div>
-      `;
+  const el = document.createElement("div");  
+  el.className = "list-item";  
 
-      el.onclick = () => openChat(id, peer, p);
-      host.appendChild(el);
-    });
+  el.innerHTML = `  
+    <div class="avatar">  
+      ${p.avatar_url  
+        ? `<img src="${safe(p.avatar_url)}" alt="">`  
+        : safe(initials(label))}  
+    </div>  
+    <div class="list-main">  
+      <strong>${safe(label)}</strong>  
+      <small>${safe(m?.content || "Open conversation")}</small>  
+    </div>  
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;">  
+      <small class="hint">${m ? stamp(m.created_at) : ""}</small>  
+      ${unread > 0  
+        ? `<span style="background:#20c76a;color:white;border-radius:20px;min-width:20px;height:20px;padding:0 6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;">${unread > 99 ? "99+" : unread}</span>`  
+        : ""}  
+    </div>  
+  `;  
 
-  } catch (e) {
-    host.innerHTML = `<div class="empty">Could not load chats: ${safe(errText(e))}</div>`;
-  }
-  }
-                                                                       
-  
+  el.onclick = () => openChat(id, peer, p);  
+  host.appendChild(el);  
+});
+
+} catch (e) {
+host.innerHTML = <div class="empty">Could not load chats: ${safe(errText(e))}</div>;
+}
+}
+
 async function markConversationRead(conversationId) {
-  if (!currentUser || !conversationId) return;
+if (!currentUser || !conversationId) return;
 
-  const { error } = await db.rpc(
-    "orvex_chat_mark_read",
-    {
-      p_conversation_id: conversationId
-    }
-  );
+const { error } = await db.rpc(
+"orvex_chat_mark_read",
+{
+p_conversation_id: conversationId
+}
+);
 
-  if (error) {
-    console.error("Could not mark conversation as read:", error);
-    return;
-  }
+if (error) {
+console.error("Could not mark conversation as read:", error);
+return;
+}
 
-  await loadChats();
+await loadChats();
 }
 
 async function openChat(conversationId, peer, p) {
-  activeConversation = conversationId;
-  activePeer = { id: peer, ...p };
+activeConversation = conversationId;
+activePeer = { id: peer, ...p };
 
-  const peerLabel =
-    p.display_name || p.username || "Profile unavailable";
+const peerLabel =
+p.display_name || p.username || "Profile unavailable";
 
-  $("chatListCard").classList.add("hidden");
-  $("chatWindow").classList.remove("hidden");
-  $("chatTitle").textContent = peerLabel;
-  $("chatSubtitle").textContent =
-    p.username ? "@" + p.username : "Private conversation";
+$("chatListCard").classList.add("hidden");
+$("chatWindow").classList.remove("hidden");
+$("chatTitle").textContent = peerLabel;
+$("chatSubtitle").textContent =
+p.username ? "@" + p.username : "Private conversation";
 
-  setAvatar($("chatAvatar"), p.avatar_url, peerLabel);
+setAvatar($("chatAvatar"), p.avatar_url, peerLabel);
 
-   await loadMessages();
+await loadMessages();
 await markConversationRead(conversationId);
 
-  if (messagesChannel) {
-    db.removeChannel(messagesChannel);
-  }
+if (messagesChannel) {
+db.removeChannel(messagesChannel);
+}
 
-  messagesChannel = db
-    .channel("orvex-chat-" + conversationId)
-    .on(
-      "postgres_changes",
-      {
-        event: "INSERT",
-        schema: "public",
-        table: "orvex_chat_messages",
-        filter: "conversation_id=eq." + conversationId
-      },
-      async payload => {
-        if (!payload.new) return;
+messagesChannel = db
+.channel("orvex-chat-" + conversationId)
+.on(
+"postgres_changes",
+{
+event: "INSERT",
+schema: "public",
+table: "orvex_chat_messages",
+filter: "conversation_id=eq." + conversationId
+},
+async payload => {
+if (!payload.new) return;
 
-        senderMessage(payload.new);
+senderMessage(payload.new);  
 
-        if (payload.new.sender_id !== currentUser.id) {
-          await markConversationRead(conversationId);
-        }
-      }
-    )
-    .subscribe();
+    if (payload.new.sender_id !== currentUser.id) {  
+      await markConversationRead(conversationId);  
+    }  
+  }  
+)  
+.subscribe();
+
 }
 
 function senderMessage(m) {
-  if (
-    $("messages").querySelector(
-      `[data-message-id="${CSS.escape(m.id)}"]`
-    )
-  ) return;
+if (
+$("messages").querySelector(
+[data-message-id="${CSS.escape(m.id)}"]
+)
+) return;
 
-  renderMessage(m);
-  $("messages").scrollTop = $("messages").scrollHeight;
-        }
-async function loadMessages(){const host=$("messages");host.innerHTML='<div class="empty">Loading messages…</div>';const {data,error}=await db.from("orvex_chat_messages").select("*").eq("conversation_id",activeConversation).order("created_at",{ascending:true}).limit(300);if(error){host.innerHTML=`<div class="empty">${safe(errText(error))}</div>`;return}host.innerHTML="";(data||[]).forEach(renderMessage);host.scrollTop=host.scrollHeight}
-function renderMessage(m){const host=$("messages"),mine=m.sender_id===currentUser.id,kind=m.message_type||"text";let body=safe(m.content||"");if(m.media_url){if(kind==="video")body=`<video controls playsinline src="${safe(m.media_url)}"></video>`;else if(kind==="voice")body=`<audio controls src="${safe(m.media_url)}"></audio>`;else body=`<img src="${safe(m.media_url)}" alt="Shared media">`+(body?`<p>${body}</p>`:"") }const el=document.createElement("div");el.className="bubble"+(mine?" mine":"");el.dataset.messageId=m.id;el.innerHTML=`${body}<small>${stamp(m.created_at)}</small>`;host.appendChild(el)}
-async function sendMessage(content,media=null,type="text"){if(!activeConversation||!currentUser)return;const btn=$("sendBtn");btn.disabled=true;note("sendNotice","Sending…");let path=null;try{let media_url=null;if(media){const ext=(media.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");path=`${currentUser.id}/${crypto.randomUUID()}.${ext}`;const bucket="orvex-chat-media";const up=await db.storage.from(bucket).upload(path,media,{contentType:media.type,upsert:false});if(up.error)throw up.error;media_url=db.storage.from(bucket).getPublicUrl(path).data.publicUrl}const
- row={conversation_id:activeConversation,sender_id:currentUser.id,content:content||"",message_type:type,media_url};const {data,error}=await db.from("orvex_chat_messages").insert(row).select().single();if(error)throw error;if(data)renderMessage(data);$("messages").scrollTop=$("messages").scrollHeight;$("messageInput").value="";if(media)$("photoInput").value="";note("sendNotice","");try{
+renderMessage(m);
+$("messages").scrollTop = $("messages").scrollHeight;
+}
+async function loadMessages(){const host=$("messages");host.innerHTML='<div class="empty">Loading messages…</div>';const {data,error}=await db.from("orvex_chat_messages").select("*").eq("conversation_id",activeConversation).order("created_at",{ascending:true}).limit(300);if(error){host.innerHTML=<div class="empty">${safe(errText(error))}</div>;return}host.innerHTML="";(data||[]).forEach(renderMessage);host.scrollTop=host.scrollHeight}
+function renderMessage(m){const host=$("messages"),mine=m.sender_id===currentUser.id,kind=m.message_type||"text";let body=safe(m.content||"");if(m.media_url){if(kind==="video")body=<video controls playsinline src="${safe(m.media_url)}"></video>;else if(kind==="voice")body=<audio controls src="${safe(m.media_url)}"></audio>;else body=<img src="${safe(m.media_url)}" alt="Shared media">+(body?<p>${body}</p>:"") }const el=document.createElement("div");el.className="bubble"+(mine?" mine":"");el.dataset.messageId=m.id;el.innerHTML=${body}<small>${stamp(m.created_at)}</small>;host.appendChild(el)}
+async function sendMessage(content,media=null,type="text"){if(!activeConversation||!currentUser)return;const btn=$("sendBtn");btn.disabled=true;note("sendNotice","Sending…");let path=null;try{let media_url=null;if(media){const ext=(media.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");path=${currentUser.id}/${crypto.randomUUID()}.${ext};const bucket="orvex-chat-media";const up=await db.storage.from(bucket).upload(path,media,{contentType:media.type,upsert:false});if(up.error)throw up.error;media_url=db.storage.from(bucket).getPublicUrl(path).data.publicUrl}const
+row={conversation_id:activeConversation,sender_id:currentUser.id,content:content||"",message_type:type,media_url};const {data,error}=await db.from("orvex_chat_messages").insert(row).select().single();if(error)throw error;if(data)renderMessage(data);$("messages").scrollTop=$("messages").scrollHeight;$("messageInput").value="";if(media)$("photoInput").value="";note("sendNotice","");try{
 const { data: sessionData, error: sessionError } =
-  await db.auth.getSession();
-
-if (!sessionError && sessionData?.session?.access_token && data?.id) {
-  await fetch("/api/notify-message", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": "Bearer " + sessionData.session.access_token
-    },
-    body: JSON.stringify({
-      conversation_id: activeConversation,
-      message_id: data.id
-    })
-  }).catch(error => {
-    console.warn("ORVEX notification failed:", error);
-  });
-  }
+await db.auth.getSession();
+  if (!sessionError && sessionData?.session?.access_token && data?.id) {
+await fetch("/api/notify-message", {
+method: "POST",
+headers: {
+"Content-Type": "application/json",
+"Authorization": "Bearer " + sessionData.session.access_token
+},
+body: JSON.stringify({
+conversation_id: activeConversation,
+message_id: data.id
+})
+}).catch(error => {
+console.warn("ORVEX notification failed:", error);
+});
+}
 }catch(_){}}catch(e){if(path)await db.storage.from("orvex-chat-media").remove([path]);note("sendNotice","Send failed: "+errText(e))}finally{btn.disabled=false}}
 $("sendBtn").onclick=()=>{const v=$("messageInput").value.trim();if(v)sendMessage(v)};$("messageInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("sendBtn").click()}});
-$("photoInput").onchange=async()=>{const f=$("photoInput").files?.[0];if(f){if(f.size>20*1024*1024){note("sendNotice","Media must be 20 MB or smaller.");$("photoInput").value="";return}await sendMessage("",f,f.type.startsWith("video/")?"video":"image")}};
-async function postStatus(){const file=$("statusFile").files?.[0],caption=$("statusCaption").value.trim(),btn=$("postStatusBtn");if(!currentUser){note("statusNotice","Please log in first.");return}if(!file){note("statusNotice","Choose a photo or video first.");return}if(!file.type.startsWith("image/")&&!file.type.startsWith("video/")){note("statusNotice","Choose a valid image or video.");return}if(file.size>20*1024*1024){note("statusNotice","Maximum file size is 20 MB.");return}btn.disabled=true;note("statusNotice","Uploading your status…");let uploadedPath=null;try{const ext=(file.name.split(".").pop()||"file").toLowerCase().replace(/[^a-z0-9]/g,"");uploadedPath=currentUser.id+"/"+crypto.randomUUID()+"."+ext;const up=await db.storage.from("orvex-chat-status").upload(uploadedPath,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;const media_url=db.storage.from("orvex-chat-status").getPublicUrl(uploadedPath).data.publicUrl;if(!media_url)throw Error("Could not create a public media URL.");const {error}=await db.from("orvex_chat_status").insert({user_id:currentUser.id,media_url,media_type:file.type.startsWith("video/")?"video":"image",caption});if(error)throw error;$("statusFile").value="";$("statusFileName").textContent="No file selected";$("statusCaption").value="";note("statusNotice","Status shared successfully!");await loadStatuses()}catch(e){if(uploadedPath)await db.storage.from("orvex-chat-status").remove([uploadedPath]);note("statusNotice","Status failed: "+errText(e))}finally{btn.disabled=false}}
+$("photoInput").onchange=async()=>{const f=$("photoInput").files?.[0];if(f){if(f.size>2010241024){note("sendNotice","Media must be 20 MB or smaller.");$("photoInput").value="";return}await sendMessage("",f,f.type.startsWith("video/")?"video":"image")}};
+async function postStatus(){const file=$("statusFile").files?.[0],caption=$("statusCaption").value.trim(),btn=$("postStatusBtn");if(!currentUser){note("statusNotice","Please log in first.");return}if(!file){note("statusNotice","Choose a photo or video first.");return}if(!file.type.startsWith("image/")&&!file.type.startsWith("video/")){note("statusNotice","Choose a valid image or video.");return}if(file.size>2010241024){note("statusNotice","Maximum file size is 20 MB.");return}btn.disabled=true;note("statusNotice","Uploading your status…");let uploadedPath=null;try{const ext=(file.name.split(".").pop()||"file").toLowerCase().replace(/[^a-z0-9]/g,"");uploadedPath=currentUser.id+"/"+crypto.randomUUID()+"."+ext;const up=await db.storage.from("orvex-chat-status").upload(uploadedPath,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;const media_url=db.storage.from("orvex-chat-status").getPublicUrl(uploadedPath).data.publicUrl;if(!media_url)throw Error("Could not create a public media URL.");const {error}=await db.from("orvex_chat_status").insert({user_id:currentUser.id,media_url,media_type:file.type.startsWith("video/")?"video":"image",caption});if(error)throw error;$("statusFile").value="";$("statusFileName").textContent="No file selected";$("statusCaption").value="";note("statusNotice","Status shared successfully!");await loadStatuses()}catch(e){if(uploadedPath)await db.storage.from("orvex-chat-status").remove([uploadedPath]);note("statusNotice","Status failed: "+errText(e))}finally{btn.disabled=false}}
 window.postStatus=postStatus;
 $("statusFile").onchange=()=>{$("statusFileName").textContent=$("statusFile").files?.[0]?.name||"No file selected"};
 $("postStatusBtn").addEventListener("click",postStatus);
-async function loadStatuses(){if(!currentUser)return;const circles=$("statusCircles"),list=$("statusList");circles.innerHTML='<div class="empty">Loading…</div>';try{let {data,error}=await db.rpc("orvex_chat_get_status_feed");if(error){const fallback=await db.from("orvex_chat_status").select("*").order("created_at",{ascending:false}).limit(100);if(fallback.error)throw fallback.error;data=fallback.data||[]}statusItems=data||[];const userIds=[...new Set(statusItems.map(s=>s.user_id))];let profiles=[];if(userIds.length){const q=await db.from("orvex_chat_profiles").select("id,display_name,username,avatar_url").in("id",userIds);if(q.error)console.warn("Status profile lookup:",q.error.message);else profiles=q.data||[]}statusItems=statusItems.map(s=>({...s,owner:profiles.find(p=>p.id===s.user_id)||{display_name:"ORVEX User"}}));const grouped=[];statusItems.forEach(s=>{let g=grouped.find(x=>x.user_id===s.user_id);if(!g){g={user_id:s.user_id,owner:s.owner,items:[]};grouped.push(g)}g.items.push(s)});circles.innerHTML="";const mine=document.createElement("div");mine.className="status-person";mine.innerHTML=`<div class="status-ring"><div class="status-avatar">＋</div></div><p>My status</p>`;mine.onclick=()=>{$("statusFile").click()};circles.appendChild(mine);grouped.forEach(g=>{const item=g.items[0],el=document.createElement("div");el.className="status-person";el.innerHTML=`<div class="status-ring ${g.items.every(x=>x.user_id===currentUser.id)?"":" "}"><div class="status-avatar">${g.owner.avatar_url?`<img src="${safe(g.owner.avatar_url)}">`:safe(initials(g.owner.display_name))}</div></div><p>${safe(g.user_id===currentUser.id?"My status":g.owner.display_name||g.owner.username)}</p>`;el.onclick=()=>openStatus(item.id);circles.appendChild(el)});const own=statusItems.filter(s=>s.user_id===currentUser.id);list.innerHTML=own.length?"":'<div class="empty">You have not sed a status yet.</div>';own.forEach(s=>{const el=document.createElement("div");el.className="status-entry row between";el.innerHTML=`<div><strong>${safe(s.caption||"Status update")}</strong><div class="hint">${stamp(s.created_at)} · ${Number(s.view_count||0)} views</div></div><button class="secondary" type="button">View details</button>`;el.querySelector("button").onclick=()=>openStatus(s.id);list.appendChild(el)})}catch(e){circles.innerHTML=`<div class="empty">Could not load statuses: ${safe(errText(e))}</div>`;list.innerHTML=""}}
+async function loadStatuses(){if(!currentUser)return;const circles=$("statusCircles"),list=$("statusList");circles.innerHTML='<div class="empty">Loading…</div>';try{let {data,error}=await db.rpc("orvex_chat_get_status_feed");if(error){const fallback=await db.from("orvex_chat_status").select("*").order("created_at",{ascending:false}).limit(100);if(fallback.error)throw fallback.error;data=fallback.data||[]}statusItems=data||[];const userIds=[...new Set(statusItems.map(s=>s.user_id))];let profiles=[];if(userIds.length){const q=await db.from("orvex_chat_profiles").select("id,display_name,username,avatar_url").in("id",userIds);if(q.error)console.warn("Status profile lookup:",q.error.message);else profiles=q.data||[]}statusItems=statusItems.map(s=>({...s,owner:profiles.find(p=>p.id===s.user_id)||{display_name:"ORVEX User"}}));const grouped=[];statusItems.forEach(s=>{let g=grouped.find(x=>x.user_id===s.user_id);if(!g){g={user_id:s.user_id,owner:s.owner,items:[]};grouped.push(g)}g.items.push(s)});circles.innerHTML="";const mine=document.createElement("div");mine.className="status-person";mine.innerHTML=<div class="status-ring"><div class="status-avatar">＋</div></div><p>My status</p>;mine.onclick=()=>{$("statusFile").click()};circles.appendChild(mine);grouped.forEach(g=>{const item=g.items[0],el=document.createElement("div");el.className="status-person";el.innerHTML=<div class="status-ring ${g.items.every(x=>x.user_id===currentUser.id)?"":" "}"><div class="status-avatar">${g.owner.avatar_url?<img src="${safe(g.owner.avatar_url)}">:safe(initials(g.owner.display_name))}</div></div><p>${safe(g.user_id===currentUser.id?"My status":g.owner.display_name||g.owner.username)}</p>;el.onclick=()=>openStatus(item.id);circles.appendChild(el)});const own=statusItems.filter(s=>s.user_id===currentUser.id);list.innerHTML=own.length?"":'<div class="empty">You have not sed a status yet.</div>';own.forEach(s=>{const el=document.createElement("div");el.className="status-entry row between";el.innerHTML=<div><strong>${safe(s.caption||"Status update")}</strong><div class="hint">${stamp(s.created_at)} · ${Number(s.view_count||0)} views</div></div><button class="secondary" type="button">View details</button>;el.querySelector("button").onclick=()=>openStatus(s.id);list.appendChild(el)})}catch(e){circles.innerHTML=<div class="empty">Could not load statuses: ${safe(errText(e))}</div>;list.innerHTML=""}}
 async function openStatus(id){const idx=statusItems.findIndex(s=>s.id===id);if(idx<0)return;statusIndex=idx;await renderStatus()}
-async function renderStatus(){const s=statusItems[statusIndex];if(!s)return;const own=s.user_id===currentUser.id;$("statusViewer").classList.remove("hidden");$("statusViewerName").textContent=s.owner?.display_name||"ORVEX User";$("statusViewerTime").textContent=stamp(s.created_at);$("statusViewerCaption").textContent=s.caption||"";$("statusViewerMedia").innerHTML=s.media_type==="video"?`<video class="status-media" controls autoplay playsinline src="${safe(s.media_url)}"></video>`:`<img class="status-media" src="${safe(s.media_url)}" alt="Status">`;$("statusViewersBtn").classList.toggle("hidden",!own);$("statusViewersBtn").textContent=(s.view_count||0)+" views";$("statusViewerDetails").textContent="";$("statusLikeBtn").classList.toggle("hidden",own);$("statusLikeBtn").textContent="♡ Like";if(!own){const {error}=await db.rpc("orvex_chat_record_status_view",{p_status_id:s.id});if(error)console.warn(error.message);const {data:reaction}=await db.from("orvex_chat_status_reactions").select("id").eq("status_id",s.id).eq("user_id",currentUser.id).maybeSingle();if(reaction)$("statusLikeBtn").textContent="♥ Liked"}$("previousStatusBtn").disabled=statusIndex===0;$("nextStatusBtn").disabled=statusIndex===statusItems.length-1}
+async function renderStatus(){const s=statusItems[statusIndex];if(!s)return;const own=s.user_id===currentUser.id;$("statusViewer").classList.remove("hidden");$("statusViewerName").textContent=s.owner?.display_name||"ORVEX User";$("statusViewerTime").textContent=stamp(s.created_at);$("statusViewerCaption").textContent=s.caption||"";$("statusViewerMedia").innerHTML=s.media_type==="video"?<video class="status-media" controls autoplay playsinline src="${safe(s.media_url)}"></video>:<img class="status-media" src="${safe(s.media_url)}" alt="Status">;$("statusViewersBtn").classList.toggle("hidden",!own);$("statusViewersBtn").textContent=(s.view_count||0)+" views";$("statusViewerDetails").textContent="";$("statusLikeBtn").classList.toggle("hidden",own);$("statusLikeBtn").textContent="♡ Like";if(!own){const {error}=await db.rpc("orvex_chat_record_status_view",{p_status_id:s.id});if(error)console.warn(error.message);const {data:reaction}=await db.from("orvex_chat_status_reactions").select("id").eq("status_id",s.id).eq("user_id",currentUser.id).maybeSingle();if(reaction)$("statusLikeBtn").textContent="♥ Liked"}$("previousStatusBtn").disabled=statusIndex===0;$("nextStatusBtn").disabled=statusIndex===statusItems.length-1}
 $("closeStatusBtn").onclick=()=>$("statusViewer").classList.add("hidden");$("previousStatusBtn").onclick=()=>{if(statusIndex>0){statusIndex--;renderStatus()}};$("nextStatusBtn").onclick=()=>{if(statusIndex<statusItems.length-1){statusIndex++;renderStatus()}};
 $("statusLikeBtn").onclick=async()=>{const s=statusItems[statusIndex];if(!s)return;try{const {data:existing,error}=await db.from("orvex_chat_status_reactions").select("id").eq("status_id",s.id).eq("user_id",currentUser.id).maybeSingle();if(error)throw error;if(existing){const del=await db.from("orvex_chat_status_reactions").delete().eq("status_id",s.id).eq("user_id",currentUser.id);if(del.error)throw del.error;$("statusLikeBtn").textContent="♡ Like"}else{const ins=await db.from("orvex_chat_status_reactions").insert({status_id:s.id,user_id:currentUser.id,reaction:"❤️"});if(ins.error)throw ins.error;$("statusLikeBtn").textContent="♥ Liked"}}catch(e){$("statusViewerDetails").textContent=errText(e)}};
 
 $("statusViewersBtn").onclick = async () => {
-  const s = statusItems[statusIndex];
-  if (!s) return;
+const s = statusItems[statusIndex];
+if (!s) return;
 
-  const host = $("statusViewerDetails");
-  const dialog = $("statusViewerListDialog");
+const host = $("statusViewerDetails");
+const dialog = $("statusViewerListDialog");
 
-  host.textContent = "Loading viewers…";
+host.textContent = "Loading viewers…";
 
-  if (!dialog.open) dialog.showModal();
+if (!dialog.open) dialog.showModal();
 
-  const { data, error } = await db.rpc(
-    "orvex_chat_get_status_viewers",
-    { p_status_id: s.id }
-  );
+const { data, error } = await db.rpc(
+"orvex_chat_get_status_viewers",
+{ p_status_id: s.id }
+);
 
-  if (error) {
-    host.textContent = "Could not load viewers: " + errText(error);
-    return;
-  }
+if (error) {
+host.textContent = "Could not load viewers: " + errText(error);
+return;
+}
 
-  if (!data?.length) {
-    host.textContent = "No views yet.";
-    return;
-  }
+if (!data?.length) {
+host.textContent = "No views yet.";
+return;
+}
 
-  host.innerHTML = data.map(v => {
-    const name = safe(v.display_name || v.username || "Viewer");
+host.innerHTML = data.map(v => {
+const name = safe(v.display_name || v.username || "Viewer");
 
-    return `
-      <div style="display:flex;align-items:center;gap:10px;padding:13px 4px;border-bottom:1px solid #454052;">
-        <strong style="color:#20c76a;font-size:18px;">
-          ${v.liked ? "❤️" : ""}
-        </strong>
-        <strong style="flex:1;">${name}</strong>
-        <small style="opacity:.7;">${stamp(v.viewed_at)}</small>
-      </div>
-    `;
-  }).join("");
+return `  
+  <div style="display:flex;align-items:center;gap:10px;padding:13px 4px;border-bottom:1px solid #454052;">  
+    <strong style="color:#20c76a;font-size:18px;">  
+      ${v.liked ? "❤️" : ""}  
+    </strong>  
+    <strong style="flex:1;">${name}</strong>  
+    <small style="opacity:.7;">${stamp(v.viewed_at)}</small>  
+  </div>  
+`;
+
+}).join("");
 };
+
+$("closeStatusViewerList").onclick = () => {
+$("statusViewerListDialog").close();
+};
+
+async function searchFriends(){const term=$("friendSearch").value.trim().replace(/^@/,"");if(term.length<2){note("friendNotice","Enter at least 2 characters.");return}const host=$("friendResults");host.innerHTML='<div class="empty">Searching…</div>';const {data,error}=await db.from("orvex_chat_profiles").select("id,display_name,username,avatar_url").or(username.ilike.%${term}%,display_name.ilike.%${term}%).neq("id",currentUser.id).limit(20);if(error){host.innerHTML=<div class="empty">${safe(errText(error))}</div>;return}host.innerHTML="";if(!data?.length){host.innerHTML='<div class="empty">No matching users.</div>';return}data.forEach(p=>{const el=document.createElement("div");el.className="list-item";el.innerHTML=<div class="avatar">${p.avatar_url?<img src="${safe(p.avatar_url)}">:safe(initials(p.display_name))}</div><div class="list-main"><strong>${safe(p.display_name||"ORVEX User")}</strong><small>@${safe(p.username||"")}</small></div><button class="primary">Message</button>;el.querySelector("button").onclick=()=>startConversation(p);host.appendChild(el)})}
+$("searchFriendsBtn").onclick=searchFriends;$("friendSearch").addEventListener("keydown",e=>{if(e.key==="Enter")searchFriends()});
+
+async function startConversation(p) {
+try {
+if (!currentUser) {
+throw new Error("Please log in again.");
+}
+
+if (!p || !p.id) {  
+  throw new Error("Invalid friend profile.");  
+}  
+
+// Check whether a conversation already exists  
+const { data: mine, error: e1 } = await db  
+  .from("orvex_chat_participants")  
+  .select("conversation_id")  
+  .eq("user_id", currentUser.id);  
+
+if (e1) throw e1;  
+
+const ids = (mine || []).map(x => x.conversation_id);  
+let existing = null;  
+
+if (ids.length) {  
+  const { data: theirs, error: e2 } = await db  
+    .from("orvex_chat_participants")  
+    .select("conversation_id")  
+    .eq("user_id", p.id)  
+    .in("conversation_id", ids);  
+
+  if (e2) throw e2;  
+
+  existing = theirs?.[0]?.conversation_id || null;  
+}  
+
+// Open existing conversation  
+if (existing) {  
+  showScreen("chats");  
+  await loadChats();  
+  await openChat(existing, p.id, p);  
+  return;  
+}  
+
+// Create a new conversation securely through Supabase RPC  
+const { data: conversationId, error: createError } =  
+  await db.rpc("orvex_chat_start_conversation", {  
+    p_peer_id: p.id  
+  });  
+
+if (createError) {  
+  throw new Error("Could not create conversation: " + createError.message);  
+}  
+
+if (!conversationId) {  
+  throw new Error("Supabase did not return a conversation ID.");  
+}  
+
+showScreen("chats");  
+await loadChats();  
+await openChat(conversationId, p.id, p);
+
+} catch (e) {
+note("friendNotice", "Could not start chat: " + errText(e));
+}
+}
+
+$("saveProfileBtn").onclick=async()=>{const display_name=$("editDisplayName").value.trim(),username=$("editUsername").value.trim().toLowerCase(),bio=$("editBio").value.trim();if(!display_name)return note("profileMessage","Display name is required.");if(!/^[a-z0-9_]{3,24}$/.test(username))return note("profileMessage","Username must be 3–24 characters: letters, numbers or underscore.");const btn=$("saveProfileBtn");btn.disabled=true;const {data,error}=await db.from("orvex_chat_profiles").upsert({id:currentUser.id,display_name,username,bio},{onConflict:"id"}).select().single();if(error)note("profileMessage",errText(error));else{profile={...profile,...data};renderProfile();note("profileMessage","Profile saved.")}btn.disabled=false};
+
+$("avatarFile").onchange = async () => {
+const input = $("avatarFile");
+const f = input.files?.[0];
+
+if (!f) return;
+
+if (!currentUser) {
+note("profileMessage", "Please log in again.");
+return;
+}
+
+if (!f.type.startsWith("image/") || f.size > 5 * 1024 * 1024) {
+note("profileMessage", "Choose an image up to 5 MB.");
+input.value = "";
+return;
+}
+
+try {
+note("profileMessage", "Uploading for account: " + currentUser.id);
+
+const ext = (f.name.split(".").pop() || "jpg").toLowerCase();  
+const { data: userCheck, error: userError } = await db.auth.getUser();
+
+if (userError || !userCheck?.user) {
+throw new Error("Authentication check failed.");
+}
+
+const path = userCheck.user.id + "/" + crypto.randomUUID() + "." + ext;
+
+note("profileMessage", "Account: " + currentUser.id + " | Folder: " + currentUser.id);
+
+const { data: authCheck } = await db.auth.getUser();
+
+if (!authCheck?.user) {
+throw new Error("No authenticated Supabase user found.");
+}
+
+if (authCheck.user.id !== currentUser.id) {
+throw new Error("Logged-in account ID does not match the active profile.");
+}
+
+const { error: uploadError } = await db.storage
+.from("orvex-chat-avatars")
+.upload(path, f, {
+contentType: f.type,
+upsert: false
+});
+
+if (uploadError) throw new Error("STORAGE UPLOAD: " + uploadError.message);
+
+if (uploadError) throw new Error("STORAGE UPLOAD: " + uploadError.message);  
+
+const url = db.storage  
+  .from("orvex-chat-avatars")  
+  .getPublicUrl(path).data.publicUrl;  
+
+const { data: updated, error: updateError } = await db  
+  .from("orvex_chat_profiles")  
+  .update({ avatar_url: url })  
+  .eq("id", currentUser.id)  
+  .select("id")  
+  .maybeSingle();  
+
   
-        else if (s.signal_type === "ice" && s.signal_data) {
-          if (callState.pc?.remoteDescription) {
-            await callState.pc.addIceCandidate(
-              new RTCIceCandidate(s.signal_data)
-            );
-          } else {
-            callState.pendingIce = callState.pendingIce || [];
-            callState.pendingIce.push(s.signal_data);
-          }
-        }
+if (updateError) throw new Error("PROFILE DATABASE UPDATE: " + updateError.message);  
 
-        else if (s.signal_type === "hangup") {
-          await endCallLocal();
-        }
+if (!updated) {  
+  throw new Error("Profile record not found. Please save your profile first.");  
+}  
 
-      } catch (e) {
-        $("orvexCallStatus").textContent = errText(e);
-      }
-    })
-    .subscribe();
+profile.avatar_url = url;  
+renderProfile();  
+
+note("profileMessage", "Profile photo uploaded successfully!");
+
+} catch (e) {
+note("profileMessage", "Photo upload failed: " + errText(e));
+} finally {
+input.value = "";
+}
+};
+
+$("removePhotoBtn").onclick = async () => {
+try {
+note("profileMessage", "Removing photo...");
+
+const { error } = await db  
+  .from("orvex_chat_profiles")  
+  .update({ avatar_url: null })  
+  .eq("id", currentUser.id);  
+
+if (error) throw error;  
+
+profile.avatar_url = null;  
+renderProfile();  
+note("profileMessage", "Profile photo removed.");
+
+} catch (e) {
+note("profileMessage", "Could not remove photo: " + errText(e));
+}
+};
+
+async function loadCallHistory(){const host=$("orvexCallHistory");const {data,error}=await db.from("orvex_chat_calls").select("*").or(caller_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}).order("started_at",{ascending:false}).limit(30);if(error){host.textContent="Call history unavailable.";return}if(!data?.length){host.innerHTML='<div class="empty">No recent calls.</div>';return}host.innerHTML=data.map(c=><div class="list-item"><div class="list-main"><strong>${c.call_type==="video"?"Video call":"Voice call"}</strong><small>${safe(c.status)} · ${stamp(c.started_at)}</small></div></div>).join("")}
+function setupPresenceAndRealtime(){db.channel("orvex-user-"+currentUser.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"orvex_chat_calls",filter:"receiver_id=eq."+currentUser.id},p=>handleIncomingCall(p.new)).subscribe()}
+async function getPeerId(conversationId){const {data,error}=await db.from("orvex_chat_participants").select("user_id").eq("conversation_id",conversationId).neq("user_id",currentUser.id).maybeSingle();if(error)throw error;if(!data)throw Error("The other participant could not be found.");return data.user_id}
+async function startCall(type){if(!activeConversation)return note("sendNotice","Open a conversation before calling.");try{const peer=await getPeerId(activeConversation);const {data:allowed,error:rpcErr}=await db.rpc("orvex_chat_can_start_call",{p_conversation_id:activeConversation,p_caller_id:currentUser.id,p_receiver_id:peer});if(rpcErr)throw rpcErr;if(allowed===false)throw Error("This conversation is not eligible for calls.");const {data:call,error}=await db.from("orvex_chat_calls").insert({conversation_id:activeConversation,caller_id:currentUser.id,receiver_id:peer,status:"ringing",call_type:type}).select().single();if(error)throw error;callState.call=call;callState.initiator=true;showCall(type,"Calling…",activePeer?.display_name);await beginMedia(type);const offer=await callState.pc.createOffer();await callState.pc.setLocalDescription(offer);await db.from("orvex_chat_calls").update({offer:callState.pc.localDescription}).eq("id",call.id);await sendSignal("offer",callState.pc.localDescription);listenCall(call.id)}catch(e){await endCallLocal();note("sendNotice","Call failed: "+errText(e))}}
+function showCall(type,status,name){$("orvexCallOverlay").classList.remove("hidden");$("orvexCallType").textContent=type==="video"?"Video call":"Voice call";$("orvexCallStatus").textContent=status;$("orvexCallName").textContent=name||"ORVEX User";$("orvexAcceptBtn").classList.toggle("hidden",callState.initiator);$("orvexDeclineBtn").classList.toggle("hidden",callState.initiator);$("orvexEndBtn").classList.toggle("hidden",!callState.initiator)}
+async function beginMedia(type){const constraints={audio:true,video:type==="video"};callState.local=await navigator.mediaDevices.getUserMedia(constraints);$("orvexLocalVideo").srcObject=callState.local;$("orvexLocalVideo").classList.toggle("hidden",type!=="video");callState.pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]});callState.remote=new MediaStream();$("orvexRemoteVideo").srcObject=callState.remote;callState.local.getTracks().forEach(t=>callState.pc.addTrack(t,callState.local));callState.pc.ontrack=e=>e.streams[0].getTracks().forEach(t=>callState.remote.addTrack(t));callState.pc.onicecandidate=e=>{if(e.candidate)sendSignal("ice",e.candidate.toJSON())}}
+async function sendSignal(type,data){if(!callState.call)return;const {error}=await db.from("orvex_chat_call_signals").insert({call_id:callState.call.id,sender_id:currentUser.id,receiver_id:callState.initiator?callState.call.receiver_id:callState.call.caller_id,signal_type:type,signal_data:data});if(error)console.warn("Call signal:",error.message)}
+
+function listenCall(callId) {
+if (callState.channel) db.removeChannel(callState.channel);
+
+callState.channel = db.channel("orvex-call-" + callId)
+.on("postgres_changes", {
+event: "INSERT",
+schema: "public",
+table: "orvex_chat_call_signals",
+filter: "call_id=eq." + callId
+}, async p => {
+const s = p.new;
+if (!s || s.sender_id === currentUser.id) return;
+
+try {  
+    if (s.signal_type === "ringing" && callState.initiator) {  
+      $("orvexCallStatus").textContent = "Ringing…";  
+    }  
+
+    else if (s.signal_type === "offer" && !callState.initiator) {  
+      callState.offerReady = true;  
+      $("orvexCallStatus").textContent = "Incoming call…";  
+      $("orvexAcceptBtn").classList.remove("hidden");  
+      $("orvexDeclineBtn").classList.remove("hidden");  
+      $("orvexEndBtn").classList.add("hidden");  
+      await sendSignal("ringing", {});  
+    }  
+
+    else if (s.signal_type === "answer" && callState.initiator) {  
+      await callState.pc.setRemoteDescription(  
+        new RTCSessionDescription(s.signal_data)  
+      );  
+      $("orvexCallStatus").textContent = "Connected";  
+    }  
+
+    else if (s.signal_type === "ice" && s.signal_data) {  
+      if (callState.pc?.remoteDescription) {  
+        await callState.pc.addIceCandidate(  
+          new RTCIceCandidate(s.signal_data)  
+        );  
+      } else {  
+        callState.pendingIce = callState.pendingIce || [];  
+        callState.pendingIce.push(s.signal_data);  
+      }  
+    }  
+
+    else if (s.signal_type === "hangup") {  
+      await endCallLocal();  
+    }  
+
+  } catch (e) {  
+    $("orvexCallStatus").textContent = errText(e);  
+  }  
+})  
+.subscribe();
+
   }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       
-async function handleIncomingCall(call){if(callState.call)return;callState.call=call;callState.initiator=false;const {data:p}=await db.from("orvex_chat_profiles").select("display_name").eq("id",call.caller_id).maybeSingle();showCall(call.call_type,"Incoming call…",p?.display_name);$("orvexAcceptBtn").classList.remove("hidden");$("orvexDeclineBtn").classList.remove("hidden");$("orvexEndBtn").classList.add("hidden");listenCall(call.id)}
+     async function handleIncomingCall(call){if(callState.call)return;callState.call=call;callState.initiator=false;const {data:p}=await db.from("orvex_chat_profiles").select("display_name").eq("id",call.caller_id).maybeSingle();showCall(call.call_type,"Incoming call…",p?.display_name);$("orvexAcceptBtn").classList.remove("hidden");$("orvexDeclineBtn").classList.remove("hidden");$("orvexEndBtn").classList.add("hidden");listenCall(call.id)}
 async function acceptCall(){try{await beginMedia(callState.call.call_type);const {data:offer}=await db.from("orvex_chat_call_signals").select("*").eq("call_id",callState.call.id).eq("signal_type","offer").order("created_at",{ascending:false}).limit(1).maybeSingle();const raw=offer?.signal_data||callState.call.offer;if(!raw)throw Error("Call offer not found.");await callState.pc.setRemoteDescription(new RTCSessionDescription(raw));const answer=await callState.pc.createAnswer();await callState.pc.setLocalDescription(answer);await sendSignal("answer",answer);await db.from("orvex_chat_calls").update({status:"accepted",answered_at:new Date().toISOString()}).eq("id",callState.call.id);$("orvexCallStatus").textContent="Connecting…";$("orvexAcceptBtn").classList.add("hidden");$("orvexDeclineBtn").classList.add("hidden");$("orvexEndBtn").classList.remove("hidden")}catch(e){$("orvexCallStatus").textContent="Could not answer: "+errText(e)}}
 async function endCallLocal(){if(callState.local)callState.local.getTracks().forEach(t=>t.stop());if(callState.pc)callState.pc.close();if(callState.channel)db.removeChannel(callState.channel);$("orvexLocalVideo").srcObject=null;$("orvexRemoteVideo").srcObject=null;$("orvexCallOverlay").classList.add("hidden");callState={call:null,pc:null,local:null,remote:null,channel:null,initiator:false,muted:false,cameraOff:false};loadCallHistory()}
 async function endCall(){if(callState.call){await sendSignal("hangup",{});await db.from("orvex_chat_calls").update({status:"ended",ended_at:new Date().toISOString()}).eq("id",callState.call.id)}endCallLocal()}
 $("voiceCallBtn").onclick=()=>startCall("voice");$("videoCallBtn").onclick=()=>startCall("video");$("orvexAcceptBtn").onclick=acceptCall;$("orvexDeclineBtn").onclick=endCall;$("orvexEndBtn").onclick=endCall;$("orvexMuteBtn").onclick=()=>{callState.muted=!callState.muted;callState.local?.getAudioTracks().forEach(t=>t.enabled=!callState.muted);$("orvexMuteBtn").textContent=callState.muted?"Unmute":"Mute"};$("orvexCameraBtn").onclick=()=>{callState.cameraOff=!callState.cameraOff;callState.local?.getVideoTracks().forEach(t=>t.enabled=!callState.cameraOff);$("orvexCameraBtn").textContent=callState.cameraOff?"Camera on":"Camera off"};$("orvexFlipCameraBtn").onclick=async()=>{try{const old=callState.local?.getVideoTracks()[0];if(!old)return;const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:old.getSettings().facingMode==="environment"?"user":"environment"}});const track=stream.getVideoTracks()[0],sender=callState.pc.getSenders().find(s=>s.track?.kind==="video");await
-  sender.replaceTrack(track);callState.local.removeTrack(old);old.stop();callState.local.addTrack(track);$("orvexLocalVideo").srcObject=callState.local}catch(e){$("orvexCallStatus").textContent="Camera switch unavailable."}};
+sender.replaceTrack(track);callState.local.removeTrack(old);old.stop();callState.local.addTrack(track);$("orvexLocalVideo").srcObject=callState.local}catch(e){$("orvexCallStatus").textContent="Camera switch unavailable."}};
 async function startVoiceRecording(){if(!activeConversation)return;try{if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error("Voice recording is not supported in this browser.");if(mediaRecorder?.state==="recording"){mediaRecorder.stop();$("voiceBtn").textContent="🎙";return}const stream=await navigator.mediaDevices.getUserMedia({audio:true});voiceChunks=[];mediaRecorder=new MediaRecorder(stream);mediaRecorder.ondataavailable=e=>{if(e.data.size)voiceChunks.push(e.data)};mediaRecorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(voiceChunks,{type:mediaRecorder.mimeType||"audio/webm"});const file=new File([blob],"voice-note.webm",{type:blob.type});await sendMessage("",file,"voice")};mediaRecorder.start();$("voiceBtn").textContent="■ Stop"}catch(e){note("sendNotice",errText(e))}}
 $("voiceBtn").onclick=startVoiceRecording;
 async function enableNotifications(){const host=$("notificationNotice");try{if(!("Notification"in window))throw Error("Notifications are not supported.");const permission=await Notification.requestPermission();if(permission!=="granted")throw Error("Notification permission was not granted.");if(!("serviceWorker"in navigator))throw Error("Service workers are not supported.");const registration=await navigator.serviceWorker.register("/firebase-messaging-sw.js").catch(()=>navigator.serviceWorker.register("/sw.js"));if(!window.firebase?.messaging)throw Error("Firebase Messaging did not load.");if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);const messaging=firebase.messaging();const token=await messaging.getToken({vapidKey:FIREBASE_VAPID_KEY,serviceWorkerRegistration:registration});if(!token)throw Error("Firebase did not return a device token.");const {error}=await db.from("orvex_chat_push_subscriptions").upsert({user_id:currentUser.id,endpoint:token,subscription:{token}},{onConflict:"endpoint"});if(error)throw error;host.textContent="This device is registered with Firebase. Message delivery still requires the Cloudflare /api/notify-message function and valid Firebase server credentials."}catch(e){host.textContent="Notifications could not be enabled: "+errText(e)}}
 $("enableNotificationsBtn").onclick=enableNotifications;
 function initializeForegroundNotifications(){try{if(!window.firebase?.messaging)return;if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);firebase.messaging().onMessage(payload=>{const title=payload.notification?.title||"ORVEX CHAT",body=payload.notification?.body||"You have a new message.";if("Notification"in window&&Notification.permission==="granted")new Notification(title,{body,icon:"/icons/icon-192.png"})})}catch(e){console.warn("Foreground notification init:",e)}}
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("installBtn").classList.remove("hidden")});
-  $("installBtn").onclick=async()=>{
-  try {
-    if(deferredInstall){
-      await deferredInstall.prompt();
-      const choice=await deferredInstall.userChoice;
+$("installBtn").onclick=async()=>{
+try {
+if(deferredInstall){
+await deferredInstall.prompt();
+const choice=await deferredInstall.userChoice;
 
-      if(choice.outcome==="accepted"){
-        note("notificationNotice","ORVEX CHAT installation started.");
-      }else{
-        note("notificationNotice","Installation was cancelled.");
-      }
+if(choice.outcome==="accepted"){  
+    note("notificationNotice","ORVEX CHAT installation started.");  
+  }else{  
+    note("notificationNotice","Installation was cancelled.");  
+  }  
 
-      deferredInstall=null;
-    }else{
-      note("notificationNotice","Open your browser menu (⋮) and choose Install app or Add to Home screen.");
-    }
-  }catch(error){
-    note("notificationNotice","Installation error: "+error.message);
-  }
+  deferredInstall=null;  
+}else{  
+  note("notificationNotice","Open your browser menu (⋮) and choose Install app or Add to Home screen.");  
+}
+
+}catch(error){
+note("notificationNotice","Installation error: "+error.message);
+}
 };
-  if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(e=>console.warn("Service worker:",e)));
+if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(e=>console.warn("Service worker:",e)));
 db.auth.getSession().then(({data})=>{if(data.session)loadApp(data.session.user)});db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"&&session&&!currentUser)loadApp(session.user);if(event==="SIGNED_OUT")location.reload()});
 })();
 </script>
-</body>
-</html>
-  
+
+</body>  
+</html>                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
