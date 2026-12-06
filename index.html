@@ -710,19 +710,21 @@ async function renderStatus() {
       : `<img class="status-media" src="${url}" alt="Status">`;
 
   $("statusViewersBtn").classList.toggle("hidden", !own);
-  $("statusViewersBtn").textContent = Number(s.view_count || 0) + " views";
+  $("statusViewersBtn").textContent =
+    Number(s.view_count || 0) + " views";
+
   $("statusLikeBtn").classList.toggle("hidden", own);
   $("statusLikeBtn").disabled = false;
   $("statusLikeBtn").textContent = "♡ Like";
 
   if (!own) {
-    const { error } = await db.rpc(
+    const { error: viewError } = await db.rpc(
       "orvex_chat_record_status_view",
       { p_status_id: s.id }
     );
-    if (error) console.warn(error.message);
+    if (viewError) console.warn(viewError.message);
 
-    const { data, error: reactionError } = await db
+    const { data: reaction, error } = await db
       .from("orvex_chat_status_reactions")
       .select("id")
       .eq("status_id", s.id)
@@ -730,15 +732,16 @@ async function renderStatus() {
       .eq("reaction", "like")
       .maybeSingle();
 
-    if (reactionError) console.warn(reactionError.message);
-    if (data) $("statusLikeBtn").textContent = "♥ Liked";
+    if (error) console.warn(error.message);
+    if (reaction) $("statusLikeBtn").textContent = "♥ Liked";
   }
 
   $("previousStatusBtn").disabled = statusIndex === 0;
-  $("nextStatusBtn").disabled = statusIndex === statusItems.length - 1;
+  $("nextStatusBtn").disabled =
+    statusIndex === statusItems.length - 1;
 }
 
-// Load viewers, their profile photos and their likes.
+// Show viewers with their profile pictures and likes.
 $("statusViewersBtn").onclick = async () => {
   const s = statusItems[statusIndex];
   if (!s || s.user_id !== currentUser.id) return;
@@ -759,13 +762,14 @@ $("statusViewersBtn").onclick = async () => {
     return;
   }
 
-  if (!data?.length) {
+  if (!data || !data.length) {
     host.innerHTML = '<div class="empty">No viewers yet.</div>';
     return;
   }
 
   host.innerHTML = data.map(v => {
     const name = v.display_name || v.username || "ORVEX User";
+
     return `
       <div class="list-item">
         <div class="avatar">
@@ -775,7 +779,7 @@ $("statusViewersBtn").onclick = async () => {
         </div>
         <div class="list-main">
           <strong>${safe(name)}</strong>
-          <small>${v.username ? "@" + safe(v.username) : "ORVEX User"}</small>
+          <small>${v.username ? "@" + safe(v.username) : ""}</small>
         </div>
         <strong style="color:${v.liked ? "#25c78a" : "#aaa3bd"}">
           ${v.liked ? "♥ Liked" : "Viewed"}
@@ -789,7 +793,7 @@ $("closeStatusViewerList").onclick = () => {
   $("statusViewerListDialog").close();
 };
 
-// Like and unlike statuses.
+// Like and unlike another person's status.
 $("statusLikeBtn").onclick = async () => {
   const s = statusItems[statusIndex];
   if (!s || s.user_id === currentUser.id) return;
@@ -802,6 +806,7 @@ $("statusLikeBtn").onclick = async () => {
       "orvex_chat_toggle_status_like",
       { p_status_id: s.id }
     );
+
     if (error) throw error;
     btn.textContent = data ? "♥ Liked" : "♡ Like";
   } catch (e) {
@@ -814,11 +819,18 @@ $("statusLikeBtn").onclick = async () => {
 // Close status and return to Chats.
 $("closeStatusBtn").onclick = () => {
   $("statusViewer").classList.add("hidden");
-  if ($("statusViewerListDialog").open) {
-    $("statusViewerListDialog").close();
-  }
+
+  const dialog = $("statusViewerListDialog");
+  if (dialog.open) dialog.close();
+
   showScreen("chats");
 };
+      
+
+
+  
+
+
   
 
   
