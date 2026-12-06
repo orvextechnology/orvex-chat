@@ -436,8 +436,8 @@ ids.forEach(id => {
 });
 
 } catch (e) {
-host.innerHTML = <div class="empty">Could not load chats: ${safe(errText(e))}</div>;
-}
+  host.innerHTML = `<div class="empty">Could not load chats: ${safe(errText(e))}</div>`;
+  }
 }
 
 async function markConversationRead(conversationId) {
@@ -505,17 +505,41 @@ senderMessage(payload.new);
 }
 
 function senderMessage(m) {
-if (
-$("messages").querySelector(
-[data-message-id="${CSS.escape(m.id)}"]
-)
-) return;
+if ($("messages").querySelector('[data-message-id="' + CSS.escape(m.id) + '"]')) return;
 
 renderMessage(m);
 $("messages").scrollTop = $("messages").scrollHeight;
 }
-async function loadMessages(){const host=$("messages");host.innerHTML='<div class="empty">Loading messages…</div>';const {data,error}=await db.from("orvex_chat_messages").select("*").eq("conversation_id",activeConversation).order("created_at",{ascending:true}).limit(300);if(error){host.innerHTML=<div class="empty">${safe(errText(error))}</div>;return}host.innerHTML="";(data||[]).forEach(renderMessage);host.scrollTop=host.scrollHeight}
-function renderMessage(m){const host=$("messages"),mine=m.sender_id===currentUser.id,kind=m.message_type||"text";let body=safe(m.content||"");if(m.media_url){if(kind==="video")body=<video controls playsinline src="${safe(m.media_url)}"></video>;else if(kind==="voice")body=<audio controls src="${safe(m.media_url)}"></audio>;else body=<img src="${safe(m.media_url)}" alt="Shared media">+(body?<p>${body}</p>:"") }const el=document.createElement("div");el.className="bubble"+(mine?" mine":"");el.dataset.messageId=m.id;el.innerHTML=${body}<small>${stamp(m.created_at)}</small>;host.appendChild(el)}
+async function loadMessages(){const host=$("messages");host.innerHTML='<div class="empty">Loading messages…</div>';const {data,error}=await db.from("orvex_chat_messages").select("*").eq("conversation_id",activeConversation).order("created_at",{ascending:true}).limit(300);if (error) {
+  host.innerHTML = `<div class="empty">${safe(errText(error))}</div>`;
+  return;
+}
+host.innerHTML="";(data||[]).forEach(renderMessage);host.scrollTop=host.scrollHeight}
+function renderMessage(m) {
+  const host = $("messages");
+  const mine = m.sender_id === currentUser.id;
+  const kind = m.message_type || "text";
+  let body = safe(m.content || "");
+
+  if (m.media_url) {
+    const url = safe(m.media_url);
+
+    if (kind === "video") {
+      body = `<video controls playsinline src="${url}"></video>`;
+    } else if (kind === "voice") {
+      body = `<audio controls src="${url}"></audio>`;
+    } else {
+      body = `<img src="${url}" alt="Shared media">` +
+        (body ? `<p>${body}</p>` : "");
+    }
+  }
+
+  const el = document.createElement("div");
+  el.className = "bubble" + (mine ? " mine" : "");
+  el.dataset.messageId = m.id;
+  el.innerHTML = `${body}<small>${stamp(m.created_at)}</small>`;
+  host.appendChild(el);
+}
 async function sendMessage(content,media=null,type="text"){if(!activeConversation||!currentUser)return;const btn=$("sendBtn");btn.disabled=true;note("sendNotice","Sending…");let path=null;try{let media_url=null;if(media){const ext=(media.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");path=${currentUser.id}/${crypto.randomUUID()}.${ext};const bucket="orvex-chat-media";const up=await db.storage.from(bucket).upload(path,media,{contentType:media.type,upsert:false});if(up.error)throw up.error;media_url=db.storage.from(bucket).getPublicUrl(path).data.publicUrl}const
 row={conversation_id:activeConversation,sender_id:currentUser.id,content:content||"",message_type:type,media_url};const {data,error}=await db.from("orvex_chat_messages").insert(row).select().single();if(error)throw error;if(data)renderMessage(data);$("messages").scrollTop=$("messages").scrollHeight;$("messageInput").value="";if(media)$("photoInput").value="";note("sendNotice","");try{
 const { data: sessionData, error: sessionError } =
