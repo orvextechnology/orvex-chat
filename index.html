@@ -197,7 +197,11 @@ async function loadProfile(){
   renderProfile();  
 }  
 function renderProfile(){const name=profile.display_name||"ORVEX User",username=profile.username||"";$("profileName").textContent=name;$("profileUsername").textContent=username?"@"+username:"Username not set";$("verificationBadge").textContent=currentUser?.email_confirmed_at?"Email verified":"Email account";$("profileEmail").textContent=currentUser?.email||"";$("editDisplayName").value=name;$("editUsername").value=username;$("editBio").value=profile.bio||"";setAvatar($("profilePhoto"),profile.avatar_url,name)}
-function setAvatar(el,url,name){el.innerHTML=url?<img src="${safe(url)}" alt="">:safe(initials(name))}
+function setAvatar(el,url,name){
+  el.innerHTML = url
+    ? `<img src="${safe(url)}" alt="">`
+    : safe(initials(name));
+  }
 async function loadApp(user){currentUser=user;$("auth").classList.add("hidden");$("app").classList.remove("hidden");await loadProfile();await Promise.allSettled([loadChats(),loadStatuses(),loadCallHistory()]);setupPresenceAndRealtime();initializeForegroundNotifications()}
 async function signOut(){await db.auth.signOut();location.reload()}
 $("loginTab").onclick=()=>setAuthMode("login");$("signupTab").onclick=()=>setAuthMode("signup");$("logoutBtn").onclick=signOut;
@@ -245,12 +249,11 @@ if (authMode === "login") {
   if (result.data.user) {  
     const { error: profileError } = await db  
       .from("orvex_chat_profiles")  
-      .upsert({  
-        id: result.data.user.id,  
-        email,  
-        display_name,  
-        username  
-      }, { onConflict: "id" });  
+      .upsert({
+  id: result.data.user.id,
+  display_name,
+  username
+}, { onConflict: "id" });  
 
     if (profileError) {  
       console.warn("Profile creation:", profileError.message);  
