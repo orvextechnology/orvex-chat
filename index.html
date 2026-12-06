@@ -781,7 +781,63 @@ async function startCall(type){if(!activeConversation)return note("sendNotice","
 function showCall(type,status,name){$("orvexCallOverlay").classList.remove("hidden");$("orvexCallType").textContent=type==="video"?"Video call":"Voice call";$("orvexCallStatus").textContent=status;$("orvexCallName").textContent=name||"ORVEX User";$("orvexAcceptBtn").classList.toggle("hidden",callState.initiator);$("orvexDeclineBtn").classList.toggle("hidden",callState.initiator);$("orvexEndBtn").classList.toggle("hidden",!callState.initiator)}
 async function beginMedia(type){const constraints={audio:true,video:type==="video"};callState.local=await navigator.mediaDevices.getUserMedia(constraints);$("orvexLocalVideo").srcObject=callState.local;$("orvexLocalVideo").classList.toggle("hidden",type!=="video");callState.pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]});callState.remote=new MediaStream();$("orvexRemoteVideo").srcObject=callState.remote;callState.local.getTracks().forEach(t=>callState.pc.addTrack(t,callState.local));callState.pc.ontrack=e=>e.streams[0].getTracks().forEach(t=>callState.remote.addTrack(t));callState.pc.onicecandidate=e=>{if(e.candidate)sendSignal("ice",e.candidate.toJSON())}}
 async function sendSignal(type,data){if(!callState.call)return;const {error}=await db.from("orvex_chat_call_signals").insert({call_id:callState.call.id,sender_id:currentUser.id,receiver_id:callState.initiator?callState.call.receiver_id:callState.call.caller_id,signal_type:type,signal_data:data});if(error)console.warn("Call signal:",error.message)}
-function listenCall(callId){if(callState.channel)db.removeChannel(callState.channel);callState.channel=db.channel("orvex-call-"+callId).on("postgres_changes",{event:"INSERT",schema:"public",table:"orvex_chat_call_signals",filter:"call_id=eq."+callId},async p=>{const s=p.new;if(s.sender_id===currentUser.id)return;try{if(s.signal_type==="answer"&&callState.initiator){await callState.pc.setRemoteDescription(new RTCSessionDescription(s.signal_data));$("orvexCallStatus").textContent="Connected"}else if(s.signal_type==="offer"&&!callState.initiator){await callState.pc.setRemoteDescription(new RTCSessionDescription(s.signal_data));const answer=await callState.pc.createAnswer();await callState.pc.setLocalDescription(answer);await sendSignal("answer",answer);$("orvexCallStatus").textContent="Connected"}else if(s.signal_type==="ice"&&s.signal_data)await callState.pc.addIceCandidate(new RTCIceCandidate(s.signal_data));else if(s.signal_type==="hangup")endCallLocal()}catch(e){$("orvexCallStatus").textContent=errText(e)}}).subscribe()}
+
+function listenCall(callId) {
+  if (callState.channel) db.removeChannel(callState.channel);
+
+  callState.channel = db.channel("orvex-call-" + callId)
+    .on("postgres_changes", {
+      event: "INSERT",
+      schema: "public",
+      table: "orvex_chat_call_signals",
+      filter: "call_id=eq." + callId
+    }, async p => {
+      const s = p.new;
+      if (!s || s.sender_id === currentUser.id) return;
+
+      try {
+        if (s.signal_type === "ringing" && callState.initiator) {
+          $("orvexCallStatus").textContent = "Ringing…";
+        }
+
+        else if (s.signal_type === "offer" && !callState.initiator) {
+          callState.offerReady = true;
+          $("orvexCallStatus").textContent = "Incoming call…";
+          $("orvexAcceptBtn").classList.remove("hidden");
+          $("orvexDeclineBtn").classList.remove("hidden");
+          $("orvexEndBtn").classList.add("hidden");
+          await sendSignal("ringing", {});
+        }
+
+        else if (s.signal_type === "answer" && callState.initiator) {
+          await callState.pc.setRemoteDescription(
+            new RTCSessionDescription(s.signal_data)
+          );
+          $("orvexCallStatus").textContent = "Connected";
+        }
+
+        else if (s.signal_type === "ice" && s.signal_data) {
+          if (callState.pc?.remoteDescription) {
+            await callState.pc.addIceCandidate(
+              new RTCIceCandidate(s.signal_data)
+            );
+          } else {
+            callState.pendingIce = callState.pendingIce || [];
+            callState.pendingIce.push(s.signal_data);
+          }
+        }
+
+        else if (s.signal_type === "hangup") {
+          await endCallLocal();
+        }
+
+      } catch (e) {
+        $("orvexCallStatus").textContent = errText(e);
+      }
+    })
+    .subscribe();
+  }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       
 async function handleIncomingCall(call){if(callState.call)return;callState.call=call;callState.initiator=false;const {data:p}=await db.from("orvex_chat_profiles").select("display_name").eq("id",call.caller_id).maybeSingle();showCall(call.call_type,"Incoming call…",p?.display_name);$("orvexAcceptBtn").classList.remove("hidden");$("orvexDeclineBtn").classList.remove("hidden");$("orvexEndBtn").classList.add("hidden");listenCall(call.id)}
 async function acceptCall(){try{await beginMedia(callState.call.call_type);const {data:offer}=await db.from("orvex_chat_call_signals").select("*").eq("call_id",callState.call.id).eq("signal_type","offer").order("created_at",{ascending:false}).limit(1).maybeSingle();const raw=offer?.signal_data||callState.call.offer;if(!raw)throw Error("Call offer not found.");await callState.pc.setRemoteDescription(new RTCSessionDescription(raw));const answer=await callState.pc.createAnswer();await callState.pc.setLocalDescription(answer);await sendSignal("answer",answer);await db.from("orvex_chat_calls").update({status:"accepted",answered_at:new Date().toISOString()}).eq("id",callState.call.id);$("orvexCallStatus").textContent="Connecting…";$("orvexAcceptBtn").classList.add("hidden");$("orvexDeclineBtn").classList.add("hidden");$("orvexEndBtn").classList.remove("hidden")}catch(e){$("orvexCallStatus").textContent="Could not answer: "+errText(e)}}
 async function endCallLocal(){if(callState.local)callState.local.getTracks().forEach(t=>t.stop());if(callState.pc)callState.pc.close();if(callState.channel)db.removeChannel(callState.channel);$("orvexLocalVideo").srcObject=null;$("orvexRemoteVideo").srcObject=null;$("orvexCallOverlay").classList.add("hidden");callState={call:null,pc:null,local:null,remote:null,channel:null,initiator:false,muted:false,cameraOff:false};loadCallHistory()}
