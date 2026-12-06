@@ -889,6 +889,14 @@ async function searchFriends() {
     host.appendChild(el);
   });
                             }
+  $("searchFriendsBtn").onclick = searchFriends;
+
+$("friendSearch").addEventListener("keydown", e => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    searchFriends();
+  }
+});
 async function startConversation(p) {
 try {
 if (!currentUser) {
