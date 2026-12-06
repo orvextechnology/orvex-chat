@@ -72,8 +72,41 @@
   </nav>
 </div>
 
-<div id="statusViewer" class="status-overlay hidden"><div class="status-view"><div class="status-progress"><span></span></div><div class="row between"><strong id="statusViewerName">Status</strong><button id="closeStatusBtn" class="secondary">Close</button></div><p id="statusViewerTime" class="hint"></p><div id="statusViewerMedia"></div><p id="statusViewerCaption"></p><div class="row between"><button id="statusLikeBtn" class="secondary">♡ Like</button><button id="statusViewersBtn" class="secondary hidden">Views</button></div><div id="statusViewerDetails" class="hint"></div><div id="statusNavigation" class="row between" style="margin-top:12px"><button id="previousStatusBtn" class="secondary">Previous</button><button id="nextStatusBtn" class="secondary">Next</button></div></div></div>
 
+<div id="statusViewer" class="status-overlay hidden">
+  <div class="status-view">
+    <div class="status-progress"><span></span></div>
+
+    <div class="row between">
+      <strong id="statusViewerName">Status</strong>
+      <button id="closeStatusBtn" class="secondary">Close</button>
+    </div>
+
+    <p id="statusViewerTime" class="hint"></p>
+    <div id="statusViewerMedia"></div>
+    <p id="statusViewerCaption"></p>
+
+    <div class="row between">
+      <button id="statusLikeBtn" class="secondary">♡ Like</button>
+      <button id="statusViewersBtn" class="secondary hidden">Views</button>
+    </div>
+
+    <dialog id="statusViewerListDialog"
+      style="width:85%;max-width:380px;border:1px solid #454052;border-radius:18px;background:#1b1928;color:white;padding:20px;">
+      <div class="row between">
+        <strong>People who viewed your status</strong>
+        <button id="closeStatusViewerList" class="secondary">Close</button>
+      </div>
+      <div id="statusViewerDetails" style="margin-top:16px;max-height:55vh;overflow-y:auto;"></div>
+    </dialog>
+
+    <div id="statusNavigation" class="row between" style="margin-top:12px">
+      <button id="previousStatusBtn" class="secondary">Previous</button>
+      <button id="nextStatusBtn" class="secondary">Next</button>
+    </div>
+  </div>
+</div>
+  
 <div id="orvexCallOverlay" class="call-overlay hidden"><div class="call-panel"><div class="row between"><strong>ORVEX CHAT</strong><span id="orvexCallType">Voice call</span></div><div class="call-person"><div id="orvexCallAvatar" class="avatar">O</div><h2 id="orvexCallName">ORVEX User</h2><p id="orvexCallStatus" class="muted">Calling…</p></div><div class="call-videos"><video id="orvexRemoteVideo" autoplay playsinline></video><video id="orvexLocalVideo" autoplay muted playsinline></video></div><div class="call-controls"><button id="orvexMuteBtn" class="secondary">Mute</button><button id="orvexCameraBtn" class="secondary">Camera off</button><button id="orvexFlipCameraBtn" class="secondary">Flip</button></div><div class="call-actions"><button id="orvexAcceptBtn" class="primary">Accept</button><button id="orvexDeclineBtn" class="danger">Decline</button><button id="orvexEndBtn" class="danger">End call</button></div></div></div>
 
 <script>
@@ -525,12 +558,17 @@ async function openStatus(id){const idx=statusItems.findIndex(s=>s.id===id);if(i
 async function renderStatus(){const s=statusItems[statusIndex];if(!s)return;const own=s.user_id===currentUser.id;$("statusViewer").classList.remove("hidden");$("statusViewerName").textContent=s.owner?.display_name||"ORVEX User";$("statusViewerTime").textContent=stamp(s.created_at);$("statusViewerCaption").textContent=s.caption||"";$("statusViewerMedia").innerHTML=s.media_type==="video"?`<video class="status-media" controls autoplay playsinline src="${safe(s.media_url)}"></video>`:`<img class="status-media" src="${safe(s.media_url)}" alt="Status">`;$("statusViewersBtn").classList.toggle("hidden",!own);$("statusViewersBtn").textContent=(s.view_count||0)+" views";$("statusViewerDetails").textContent="";$("statusLikeBtn").classList.toggle("hidden",own);$("statusLikeBtn").textContent="♡ Like";if(!own){const {error}=await db.rpc("orvex_chat_record_status_view",{p_status_id:s.id});if(error)console.warn(error.message);const {data:reaction}=await db.from("orvex_chat_status_reactions").select("id").eq("status_id",s.id).eq("user_id",currentUser.id).maybeSingle();if(reaction)$("statusLikeBtn").textContent="♥ Liked"}$("previousStatusBtn").disabled=statusIndex===0;$("nextStatusBtn").disabled=statusIndex===statusItems.length-1}
 $("closeStatusBtn").onclick=()=>$("statusViewer").classList.add("hidden");$("previousStatusBtn").onclick=()=>{if(statusIndex>0){statusIndex--;renderStatus()}};$("nextStatusBtn").onclick=()=>{if(statusIndex<statusItems.length-1){statusIndex++;renderStatus()}};
 $("statusLikeBtn").onclick=async()=>{const s=statusItems[statusIndex];if(!s)return;try{const {data:existing,error}=await db.from("orvex_chat_status_reactions").select("id").eq("status_id",s.id).eq("user_id",currentUser.id).maybeSingle();if(error)throw error;if(existing){const del=await db.from("orvex_chat_status_reactions").delete().eq("status_id",s.id).eq("user_id",currentUser.id);if(del.error)throw del.error;$("statusLikeBtn").textContent="♡ Like"}else{const ins=await db.from("orvex_chat_status_reactions").insert({status_id:s.id,user_id:currentUser.id,reaction:"❤️"});if(ins.error)throw ins.error;$("statusLikeBtn").textContent="♥ Liked"}}catch(e){$("statusViewerDetails").textContent=errText(e)}};
+
 $("statusViewersBtn").onclick = async () => {
   const s = statusItems[statusIndex];
   if (!s) return;
 
   const host = $("statusViewerDetails");
+  const dialog = $("statusViewerListDialog");
+
   host.textContent = "Loading viewers…";
+
+  if (!dialog.open) dialog.showModal();
 
   const { data, error } = await db.rpc(
     "orvex_chat_get_status_viewers",
@@ -549,20 +587,23 @@ $("statusViewersBtn").onclick = async () => {
 
   host.innerHTML = data.map(v => {
     const name = safe(v.display_name || v.username || "Viewer");
-    const heart = v.liked
-      ? '<span style="color:#16a34a;margin-right:6px;">❤️</span>'
-      : "";
 
     return `
-      <div style="padding:9px 0;border-bottom:1px solid #333;">
-        ${heart}<strong>${name}</strong>
-        <small style="opacity:.7;margin-left:8px;">
-          ${stamp(v.viewed_at)}
-        </small>
+      <div style="display:flex;align-items:center;gap:10px;padding:13px 4px;border-bottom:1px solid #454052;">
+        <strong style="color:#20c76a;font-size:18px;">
+          ${v.liked ? "❤️" : ""}
+        </strong>
+        <strong style="flex:1;">${name}</strong>
+        <small style="opacity:.7;">${stamp(v.viewed_at)}</small>
       </div>
     `;
   }).join("");
 };
+
+$("closeStatusViewerList").onclick = () => {
+  $("statusViewerListDialog").close();
+};
+  
 async function searchFriends(){const term=$("friendSearch").value.trim().replace(/^@/,"");if(term.length<2){note("friendNotice","Enter at least 2 characters.");return}const host=$("friendResults");host.innerHTML='<div class="empty">Searching…</div>';const {data,error}=await db.from("orvex_chat_profiles").select("id,display_name,username,avatar_url").or(`username.ilike.%${term}%,display_name.ilike.%${term}%`).neq("id",currentUser.id).limit(20);if(error){host.innerHTML=`<div class="empty">${safe(errText(error))}</div>`;return}host.innerHTML="";if(!data?.length){host.innerHTML='<div class="empty">No matching users.</div>';return}data.forEach(p=>{const el=document.createElement("div");el.className="list-item";el.innerHTML=`<div class="avatar">${p.avatar_url?`<img src="${safe(p.avatar_url)}">`:safe(initials(p.display_name))}</div><div class="list-main"><strong>${safe(p.display_name||"ORVEX User")}</strong><small>@${safe(p.username||"")}</small></div><button class="primary">Message</button>`;el.querySelector("button").onclick=()=>startConversation(p);host.appendChild(el)})}
 $("searchFriendsBtn").onclick=searchFriends;$("friendSearch").addEventListener("keydown",e=>{if(e.key==="Enter")searchFriends()});
 
