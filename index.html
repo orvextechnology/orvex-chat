@@ -421,18 +421,15 @@ async function loadChats() {
 async function markConversationRead(conversationId) {
   if (!currentUser || !conversationId) return;
 
-  const { error } = await db
-    .from("orvex_chat_reads")
-    .upsert({
-      conversation_id: conversationId,
-      user_id: currentUser.id,
-      last_read_at: new Date().toISOString()
-    }, {
-      onConflict: "conversation_id,user_id"
-    });
+  const { error } = await db.rpc(
+    "orvex_chat_mark_read",
+    {
+      p_conversation_id: conversationId
+    }
+  );
 
   if (error) {
-    console.error("Could not update read receipt:", error);
+    console.error("Could not mark conversation as read:", error);
     return;
   }
 
