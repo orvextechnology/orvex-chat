@@ -258,11 +258,10 @@ $("authForm").addEventListener("submit", async (e) => {
         const { error: profileError } = await db
           .from("orvex_chat_profiles")
           .upsert({
-            id: result.data.user.id,
-            email,
-            display_name,
-            username
-          }, { onConflict: "id" });
+  id: result.data.user.id,
+  display_name,
+  username
+}, { onConflict: "id" });
 
         if (profileError) {
           console.warn("Profile creation:", profileError.message);
