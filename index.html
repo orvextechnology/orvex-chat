@@ -724,9 +724,9 @@ async function renderStatus() {
       { p_status_id: s.id }
     );
 
-    if (viewError) console.warn("Status view:", viewError.message);
+    if (viewError) console.warn(viewError.message);
 
-    const { data: reaction, error: reactionError } = await db
+    const { data: reaction, error } = await db
       .from("orvex_chat_status_reactions")
       .select("id")
       .eq("status_id", s.id)
@@ -734,10 +734,7 @@ async function renderStatus() {
       .eq("reaction", "like")
       .maybeSingle();
 
-    if (reactionError) {
-      console.warn("Status reaction:", reactionError.message);
-    }
-
+    if (error) console.warn(error.message);
     if (reaction) $("statusLikeBtn").textContent = "♥ Liked";
   }
 
@@ -745,7 +742,9 @@ async function renderStatus() {
   $("nextStatusBtn").disabled =
     statusIndex === statusItems.length - 1;
 }
-  
+
+
+// Show viewers with their actual profile photos and like status.
 $("statusViewersBtn").onclick = async () => {
   const s = statusItems[statusIndex];
 
@@ -769,33 +768,44 @@ $("statusViewersBtn").onclick = async () => {
   }
 
   if (!data?.length) {
-    host.innerHTML = '<div class="empty">Nobody has viewed this status yet.</div>';
+    host.innerHTML =
+      '<div class="empty">Nobody has viewed this status yet.</div>';
     return;
   }
 
-  host.innerHTML = data.map(v => `
-    <div class="list-item">
-      <div class="avatar">
-        ${safe(initials(v.display_name || v.username || "O"))}
+  host.innerHTML = data.map(v => {
+    const name = v.display_name || v.username || "ORVEX User";
+
+    return `
+      <div class="list-item">
+        <div class="avatar">
+          ${v.avatar_url
+            ? `<img src="${safe(v.avatar_url)}" alt="">`
+            : safe(initials(name))}
+        </div>
+        <div class="list-main">
+          <strong>${safe(name)}</strong>
+          <small>
+            ${v.username ? "@" + safe(v.username) + " · " : ""}
+            ${stamp(v.viewed_at)}
+          </small>
+        </div>
+        <strong style="color:${v.liked ? "#25c78a" : "#aaa3bd"}">
+          ${v.liked ? "♥ Liked" : "Viewed"}
+        </strong>
       </div>
-      <div class="list-main">
-        <strong>${safe(v.display_name || v.username || "ORVEX User")}</strong>
-        <small>
-          ${v.username ? "@" + safe(v.username) + " · " : ""}
-          ${stamp(v.viewed_at)}
-        </small>
-      </div>
-      <strong style="color:${v.liked ? "#25c78a" : "#aaa3bd"}">
-        ${v.liked ? "♥ Liked" : "Viewed"}
-      </strong>
-    </div>
-  `).join("");
+    `;
+  }).join("");
 };
 
+
+// Close viewer list.
 $("closeStatusViewerList").onclick = () => {
   $("statusViewerListDialog").close();
 };
 
+
+// Like or unlike another person's status.
 $("statusLikeBtn").onclick = async () => {
   const s = statusItems[statusIndex];
 
@@ -819,6 +829,9 @@ $("statusLikeBtn").onclick = async () => {
     btn.disabled = false;
   }
 };
+  
+
+    
   
 
 async function searchFriends() {
