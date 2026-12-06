@@ -579,8 +579,7 @@ async function loadStatuses() {
     let { data, error } = await db.rpc("orvex_chat_get_status_feed");
 
     if (error) {
-      const fallback = await db
-        .from("orvex_chat_status")
+      const fallback = await db.from("orvex_chat_status")
         .select("*")
         .order("created_at", { ascending: false })
         .limit(100);
@@ -595,16 +594,12 @@ async function loadStatuses() {
     let profiles = [];
 
     if (userIds.length) {
-      const q = await db
-        .from("orvex_chat_profiles")
+      const q = await db.from("orvex_chat_profiles")
         .select("id,display_name,username,avatar_url")
         .in("id", userIds);
 
-      if (q.error) {
-        console.warn("Status profile lookup:", q.error.message);
-      } else {
-        profiles = q.data || [];
-      }
+      if (q.error) throw q.error;
+      profiles = q.data || [];
     }
 
     statusItems = statusItems.map(s => ({
@@ -620,11 +615,7 @@ async function loadStatuses() {
       let g = grouped.find(x => x.user_id === s.user_id);
 
       if (!g) {
-        g = {
-          user_id: s.user_id,
-          owner: s.owner,
-          items: []
-        };
+        g = { user_id: s.user_id, owner: s.owner, items: [] };
         grouped.push(g);
       }
 
@@ -655,11 +646,9 @@ async function loadStatuses() {
       el.innerHTML = `
         <div class="status-ring">
           <div class="status-avatar">
-            ${
-              g.owner.avatar_url
-                ? `<img src="${safe(g.owner.avatar_url)}" alt="">`
-                : safe(initials(ownerName))
-            }
+            ${g.owner.avatar_url
+              ? `<img src="${safe(g.owner.avatar_url)}" alt="">`
+              : safe(initials(ownerName))}
           </div>
         </div>
         <p>${safe(g.user_id === currentUser.id ? "My status" : ownerName)}</p>
@@ -669,10 +658,7 @@ async function loadStatuses() {
       circles.appendChild(el);
     });
 
-    const own = statusItems.filter(
-      s => s.user_id === currentUser.id
-    );
-
+    const own = statusItems.filter(s => s.user_id === currentUser.id);
     list.innerHTML = own.length
       ? ""
       : '<div class="empty">You have not shared a status yet.</div>';
@@ -700,7 +686,7 @@ async function loadStatuses() {
       `<div class="empty">Could not load statuses: ${safe(errText(e))}</div>`;
     list.innerHTML = "";
   }
-}
+  }
   
 async function openStatus(id){const idx=statusItems.findIndex(s=>s.id===id);if(idx<0)return;statusIndex=idx;await renderStatus()}
 
@@ -713,7 +699,6 @@ async function renderStatus() {
   $("statusViewer").classList.remove("hidden");
   $("statusViewerName").textContent =
     s.owner?.display_name || s.owner?.username || "ORVEX User";
-
   $("statusViewerTime").textContent = stamp(s.created_at);
   $("statusViewerCaption").textContent = s.caption || "";
 
@@ -740,77 +725,73 @@ async function renderStatus() {
 
     if (error) console.warn(error.message);
 
-    const { data: reaction, error: reactionError } = await db
+    const { data: reaction } = await db
       .from("orvex_chat_status_reactions")
       .select("id")
       .eq("status_id", s.id)
       .eq("user_id", currentUser.id)
       .maybeSingle();
 
-    if (reactionError) console.warn(reactionError.message);
-
-    if (reaction) {
-      $("statusLikeBtn").textContent = "♥ Liked";
-    }
+    if (reaction) $("statusLikeBtn").textContent = "♥ Liked";
   }
 
   $("previousStatusBtn").disabled = statusIndex === 0;
   $("nextStatusBtn").disabled =
     statusIndex === statusItems.length - 1;
+ }
+
+async function searchFriends() {
+  const term = $("friendSearch").value.trim().replace(/^@/, "");
+
+  if (term.length < 2) {
+    note("friendNotice", "Enter at least 2 characters.");
+    return;
   }
-  
-$("closeStatusBtn").onclick=()=>$("statusViewer").classList.add("hidden");$("previousStatusBtn").onclick=()=>{if(statusIndex>0){statusIndex--;renderStatus()}};$("nextStatusBtn").onclick=()=>{if(statusIndex<statusItems.length-1){statusIndex++;renderStatus()}};
-$("statusLikeBtn").onclick=async()=>{const s=statusItems[statusIndex];if(!s)return;try{const {data:existing,error}=await db.from("orvex_chat_status_reactions").select("id").eq("status_id",s.id).eq("user_id",currentUser.id).maybeSingle();if(error)throw error;if(existing){const del=await db.from("orvex_chat_status_reactions").delete().eq("status_id",s.id).eq("user_id",currentUser.id);if(del.error)throw del.error;$("statusLikeBtn").textContent="♡ Like"}else{const ins=await db.from("orvex_chat_status_reactions").insert({status_id:s.id,user_id:currentUser.id,reaction:"❤️"});if(ins.error)throw ins.error;$("statusLikeBtn").textContent="♥ Liked"}}catch(e){$("statusViewerDetails").textContent=errText(e)}};
 
-$("statusViewersBtn").onclick = async () => {
-const s = statusItems[statusIndex];
-if (!s) return;
+  const host = $("friendResults");
+  host.innerHTML = '<div class="empty">Searching…</div>';
 
-const host = $("statusViewerDetails");
-const dialog = $("statusViewerListDialog");
+  const { data, error } = await db
+    .from("orvex_chat_profiles")
+    .select("id,display_name,username,avatar_url")
+    .or(`username.ilike.%${term}%,display_name.ilike.%${term}%`)
+    .neq("id", currentUser.id)
+    .limit(20);
 
-host.textContent = "Loading viewers…";
+  if (error) {
+    host.innerHTML =
+      `<div class="empty">${safe(errText(error))}</div>`;
+    return;
+  }
 
-if (!dialog.open) dialog.showModal();
+  host.innerHTML = "";
 
-const { data, error } = await db.rpc(
-"orvex_chat_get_status_viewers",
-{ p_status_id: s.id }
-);
+  if (!data?.length) {
+    host.innerHTML = '<div class="empty">No matching users.</div>';
+    return;
+  }
 
-if (error) {
-host.textContent = "Could not load viewers: " + errText(error);
-return;
-}
+  data.forEach(p => {
+    const el = document.createElement("div");
+    el.className = "list-item";
 
-if (!data?.length) {
-host.textContent = "No views yet.";
-return;
-}
+    el.innerHTML = `
+      <div class="avatar">
+        ${p.avatar_url
+          ? `<img src="${safe(p.avatar_url)}" alt="">`
+          : safe(initials(p.display_name))}
+      </div>
+      <div class="list-main">
+        <strong>${safe(p.display_name || "ORVEX User")}</strong>
+        <small>@${safe(p.username || "")}</small>
+      </div>
+      <button class="primary">Message</button>
+    `;
 
-host.innerHTML = data.map(v => {
-const name = safe(v.display_name || v.username || "Viewer");
-
-return `  
-  <div style="display:flex;align-items:center;gap:10px;padding:13px 4px;border-bottom:1px solid #454052;">  
-    <strong style="color:#20c76a;font-size:18px;">  
-      ${v.liked ? "❤️" : ""}  
-    </strong>  
-    <strong style="flex:1;">${name}</strong>  
-    <small style="opacity:.7;">${stamp(v.viewed_at)}</small>  
-  </div>  
-`;
-
-}).join("");
-};
-
-$("closeStatusViewerList").onclick = () => {
-$("statusViewerListDialog").close();
-};
-
-async function searchFriends(){const term=$("friendSearch").value.trim().replace(/^@/,"");if(term.length<2){note("friendNotice","Enter at least 2 characters.");return}const host=$("friendResults");host.innerHTML='<div class="empty">Searching…</div>';const {data,error}=await db.from("orvex_chat_profiles").select("id,display_name,username,avatar_url").or(username.ilike.%${term}%,display_name.ilike.%${term}%).neq("id",currentUser.id).limit(20);if(error){host.innerHTML=<div class="empty">${safe(errText(error))}</div>;return}host.innerHTML="";if(!data?.length){host.innerHTML='<div class="empty">No matching users.</div>';return}data.forEach(p=>{const el=document.createElement("div");el.className="list-item";el.innerHTML=<div class="avatar">${p.avatar_url?<img src="${safe(p.avatar_url)}">:safe(initials(p.display_name))}</div><div class="list-main"><strong>${safe(p.display_name||"ORVEX User")}</strong><small>@${safe(p.username||"")}</small></div><button class="primary">Message</button>;el.querySelector("button").onclick=()=>startConversation(p);host.appendChild(el)})}
-$("searchFriendsBtn").onclick=searchFriends;$("friendSearch").addEventListener("keydown",e=>{if(e.key==="Enter")searchFriends()});
-
+    el.querySelector("button").onclick = () => startConversation(p);
+    host.appendChild(el);
+  });
+                            }
 async function startConversation(p) {
 try {
 if (!currentUser) {
@@ -978,8 +959,35 @@ note("profileMessage", "Profile photo removed.");
 note("profileMessage", "Could not remove photo: " + errText(e));
 }
 };
+async function loadCallHistory() {
+  const host = $("orvexCallHistory");
 
-async function loadCallHistory(){const host=$("orvexCallHistory");const {data,error}=await db.from("orvex_chat_calls").select("*").or(caller_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}).order("started_at",{ascending:false}).limit(30);if(error){host.textContent="Call history unavailable.";return}if(!data?.length){host.innerHTML='<div class="empty">No recent calls.</div>';return}host.innerHTML=data.map(c=><div class="list-item"><div class="list-main"><strong>${c.call_type==="video"?"Video call":"Voice call"}</strong><small>${safe(c.status)} · ${stamp(c.started_at)}</small></div></div>).join("")}
+  const { data, error } = await db
+    .from("orvex_chat_calls")
+    .select("*")
+    .or(`caller_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`)
+    .order("started_at", { ascending: false })
+    .limit(30);
+
+  if (error) {
+    host.textContent = "Call history unavailable: " + errText(error);
+    return;
+  }
+
+  if (!data?.length) {
+    host.innerHTML = '<div class="empty">No recent calls.</div>';
+    return;
+  }
+
+  host.innerHTML = data.map(c => `
+    <div class="list-item">
+      <div class="list-main">
+        <strong>${c.call_type === "video" ? "Video call" : "Voice call"}</strong>
+        <small>${safe(c.status)} · ${stamp(c.started_at)}</small>
+      </div>
+    </div>
+  `).join("");
+                            }
 function setupPresenceAndRealtime(){db.channel("orvex-user-"+currentUser.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"orvex_chat_calls",filter:"receiver_id=eq."+currentUser.id},p=>handleIncomingCall(p.new)).subscribe()}
 async function getPeerId(conversationId){const {data,error}=await db.from("orvex_chat_participants").select("user_id").eq("conversation_id",conversationId).neq("user_id",currentUser.id).maybeSingle();if(error)throw error;if(!data)throw Error("The other participant could not be found.");return data.user_id}
 async function startCall(type){if(!activeConversation)return note("sendNotice","Open a conversation before calling.");try{const peer=await getPeerId(activeConversation);const {data:allowed,error:rpcErr}=await db.rpc("orvex_chat_can_start_call",{p_conversation_id:activeConversation,p_caller_id:currentUser.id,p_receiver_id:peer});if(rpcErr)throw rpcErr;if(allowed===false)throw Error("This conversation is not eligible for calls.");const {data:call,error}=await db.from("orvex_chat_calls").insert({conversation_id:activeConversation,caller_id:currentUser.id,receiver_id:peer,status:"ringing",call_type:type}).select().single();if(error)throw error;callState.call=call;callState.initiator=true;showCall(type,"Calling…",activePeer?.display_name);await beginMedia(type);const offer=await callState.pc.createOffer();await callState.pc.setLocalDescription(offer);await db.from("orvex_chat_calls").update({offer:callState.pc.localDescription}).eq("id",call.id);await sendSignal("offer",callState.pc.localDescription);listenCall(call.id)}catch(e){await endCallLocal();note("sendNotice","Call failed: "+errText(e))}}
