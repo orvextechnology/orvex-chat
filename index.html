@@ -883,8 +883,24 @@ $("statusLikeBtn").onclick = async () => {
   }
 };
 
-// Close status and return to Chats.
+// Stop all status media when leaving the viewer.
+function stopStatusMedia() {
+  document.querySelectorAll(
+    "#statusViewerMedia video, #statusViewerMedia audio"
+  ).forEach(media => {
+    media.pause();
+    media.currentTime = 0;
+    media.removeAttribute("src");
+    media.load();
+  });
+
+  $("statusViewerMedia").innerHTML = "";
+}
+
+// Close status and stop its sound.
 $("closeStatusBtn").onclick = () => {
+  stopStatusMedia();
+
   $("statusViewer").classList.add("hidden");
 
   const dialog = $("statusViewerListDialog");
