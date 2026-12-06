@@ -566,7 +566,142 @@ async function postStatus(){const file=$("statusFile").files?.[0],caption=$("sta
 window.postStatus=postStatus;
 $("statusFile").onchange=()=>{$("statusFileName").textContent=$("statusFile").files?.[0]?.name||"No file selected"};
 $("postStatusBtn").addEventListener("click",postStatus);
-async function loadStatuses(){if(!currentUser)return;const circles=$("statusCircles"),list=$("statusList");circles.innerHTML='<div class="empty">Loading…</div>';try{let {data,error}=await db.rpc("orvex_chat_get_status_feed");if(error){const fallback=await db.from("orvex_chat_status").select("*").order("created_at",{ascending:false}).limit(100);if(fallback.error)throw fallback.error;data=fallback.data||[]}statusItems=data||[];const userIds=[...new Set(statusItems.map(s=>s.user_id))];let profiles=[];if(userIds.length){const q=await db.from("orvex_chat_profiles").select("id,display_name,username,avatar_url").in("id",userIds);if(q.error)console.warn("Status profile lookup:",q.error.message);else profiles=q.data||[]}statusItems=statusItems.map(s=>({...s,owner:profiles.find(p=>p.id===s.user_id)||{display_name:"ORVEX User"}}));const grouped=[];statusItems.forEach(s=>{let g=grouped.find(x=>x.user_id===s.user_id);if(!g){g={user_id:s.user_id,owner:s.owner,items:[]};grouped.push(g)}g.items.push(s)});circles.innerHTML="";const mine=document.createElement("div");mine.className="status-person";mine.innerHTML=<div class="status-ring"><div class="status-avatar">＋</div></div><p>My status</p>;mine.onclick=()=>{$("statusFile").click()};circles.appendChild(mine);grouped.forEach(g=>{const item=g.items[0],el=document.createElement("div");el.className="status-person";el.innerHTML=<div class="status-ring ${g.items.every(x=>x.user_id===currentUser.id)?"":" "}"><div class="status-avatar">${g.owner.avatar_url?<img src="${safe(g.owner.avatar_url)}">:safe(initials(g.owner.display_name))}</div></div><p>${safe(g.user_id===currentUser.id?"My status":g.owner.display_name||g.owner.username)}</p>;el.onclick=()=>openStatus(item.id);circles.appendChild(el)});const own=statusItems.filter(s=>s.user_id===currentUser.id);list.innerHTML=own.length?"":'<div class="empty">You have not sed a status yet.</div>';own.forEach(s=>{const el=document.createElement("div");el.className="status-entry row between";el.innerHTML=<div><strong>${safe(s.caption||"Status update")}</strong><div class="hint">${stamp(s.created_at)} · ${Number(s.view_count||0)} views</div></div><button class="secondary" type="button">View details</button>;el.querySelector("button").onclick=()=>openStatus(s.id);list.appendChild(el)})}catch(e){circles.innerHTML=<div class="empty">Could not load statuses: ${safe(errText(e))}</div>;list.innerHTML=""}}
+
+async function loadStatuses() {
+  if (!currentUser) return;
+
+  const circles = $("statusCircles");
+  const list = $("statusList");
+
+  circles.innerHTML = '<div class="empty">Loading…</div>';
+
+  try {
+    let { data, error } = await db.rpc("orvex_chat_get_status_feed");
+
+    if (error) {
+      const fallback = await db
+        .from("orvex_chat_status")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+      if (fallback.error) throw fallback.error;
+      data = fallback.data || [];
+    }
+
+    statusItems = data || [];
+
+    const userIds = [...new Set(statusItems.map(s => s.user_id))];
+    let profiles = [];
+
+    if (userIds.length) {
+      const q = await db
+        .from("orvex_chat_profiles")
+        .select("id,display_name,username,avatar_url")
+        .in("id", userIds);
+
+      if (q.error) {
+        console.warn("Status profile lookup:", q.error.message);
+      } else {
+        profiles = q.data || [];
+      }
+    }
+
+    statusItems = statusItems.map(s => ({
+      ...s,
+      owner: profiles.find(p => p.id === s.user_id) || {
+        display_name: "ORVEX User"
+      }
+    }));
+
+    const grouped = [];
+
+    statusItems.forEach(s => {
+      let g = grouped.find(x => x.user_id === s.user_id);
+
+      if (!g) {
+        g = {
+          user_id: s.user_id,
+          owner: s.owner,
+          items: []
+        };
+        grouped.push(g);
+      }
+
+      g.items.push(s);
+    });
+
+    circles.innerHTML = "";
+
+    const mine = document.createElement("div");
+    mine.className = "status-person";
+    mine.innerHTML = `
+      <div class="status-ring">
+        <div class="status-avatar">＋</div>
+      </div>
+      <p>My status</p>
+    `;
+    mine.onclick = () => $("statusFile").click();
+    circles.appendChild(mine);
+
+    grouped.forEach(g => {
+      const item = g.items[0];
+      const el = document.createElement("div");
+      el.className = "status-person";
+
+      const ownerName =
+        g.owner.display_name || g.owner.username || "ORVEX User";
+
+      el.innerHTML = `
+        <div class="status-ring">
+          <div class="status-avatar">
+            ${
+              g.owner.avatar_url
+                ? `<img src="${safe(g.owner.avatar_url)}" alt="">`
+                : safe(initials(ownerName))
+            }
+          </div>
+        </div>
+        <p>${safe(g.user_id === currentUser.id ? "My status" : ownerName)}</p>
+      `;
+
+      el.onclick = () => openStatus(item.id);
+      circles.appendChild(el);
+    });
+
+    const own = statusItems.filter(
+      s => s.user_id === currentUser.id
+    );
+
+    list.innerHTML = own.length
+      ? ""
+      : '<div class="empty">You have not shared a status yet.</div>';
+
+    own.forEach(s => {
+      const el = document.createElement("div");
+      el.className = "status-entry row between";
+
+      el.innerHTML = `
+        <div>
+          <strong>${safe(s.caption || "Status update")}</strong>
+          <div class="hint">
+            ${stamp(s.created_at)} · ${Number(s.view_count || 0)} views
+          </div>
+        </div>
+        <button class="secondary" type="button">View details</button>
+      `;
+
+      el.querySelector("button").onclick = () => openStatus(s.id);
+      list.appendChild(el);
+    });
+
+  } catch (e) {
+    circles.innerHTML =
+      `<div class="empty">Could not load statuses: ${safe(errText(e))}</div>`;
+    list.innerHTML = "";
+  }
+}
+  
 async function openStatus(id){const idx=statusItems.findIndex(s=>s.id===id);if(idx<0)return;statusIndex=idx;await renderStatus()}
 async function renderStatus(){const s=statusItems[statusIndex];if(!s)return;const own=s.user_id===currentUser.id;$("statusViewer").classList.remove("hidden");$("statusViewerName").textContent=s.owner?.display_name||"ORVEX User";$("statusViewerTime").textContent=stamp(s.created_at);$("statusViewerCaption").textContent=s.caption||"";$("statusViewerMedia").innerHTML=s.media_type==="video"?<video class="status-media" controls autoplay playsinline src="${safe(s.media_url)}"></video>:<img class="status-media" src="${safe(s.media_url)}" alt="Status">;$("statusViewersBtn").classList.toggle("hidden",!own);$("statusViewersBtn").textContent=(s.view_count||0)+" views";$("statusViewerDetails").textContent="";$("statusLikeBtn").classList.toggle("hidden",own);$("statusLikeBtn").textContent="♡ Like";if(!own){const {error}=await db.rpc("orvex_chat_record_status_view",{p_status_id:s.id});if(error)console.warn(error.message);const {data:reaction}=await db.from("orvex_chat_status_reactions").select("id").eq("status_id",s.id).eq("user_id",currentUser.id).maybeSingle();if(reaction)$("statusLikeBtn").textContent="♥ Liked"}$("previousStatusBtn").disabled=statusIndex===0;$("nextStatusBtn").disabled=statusIndex===statusItems.length-1}
 $("closeStatusBtn").onclick=()=>$("statusViewer").classList.add("hidden");$("previousStatusBtn").onclick=()=>{if(statusIndex>0){statusIndex--;renderStatus()}};$("nextStatusBtn").onclick=()=>{if(statusIndex<statusItems.length-1){statusIndex++;renderStatus()}};
