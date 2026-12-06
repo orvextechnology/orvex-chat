@@ -454,8 +454,8 @@ async function openChat(conversationId, peer, p) {
 
   setAvatar($("chatAvatar"), p.avatar_url, peerLabel);
 
-  await markConversationRead(conversationId);
-  await loadMessages();
+   await loadMessages();
+await markConversationRead(conversationId);
 
   if (messagesChannel) {
     db.removeChannel(messagesChannel);
