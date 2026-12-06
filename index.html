@@ -703,7 +703,62 @@ async function loadStatuses() {
 }
   
 async function openStatus(id){const idx=statusItems.findIndex(s=>s.id===id);if(idx<0)return;statusIndex=idx;await renderStatus()}
-async function renderStatus(){const s=statusItems[statusIndex];if(!s)return;const own=s.user_id===currentUser.id;$("statusViewer").classList.remove("hidden");$("statusViewerName").textContent=s.owner?.display_name||"ORVEX User";$("statusViewerTime").textContent=stamp(s.created_at);$("statusViewerCaption").textContent=s.caption||"";$("statusViewerMedia").innerHTML=s.media_type==="video"?<video class="status-media" controls autoplay playsinline src="${safe(s.media_url)}"></video>:<img class="status-media" src="${safe(s.media_url)}" alt="Status">;$("statusViewersBtn").classList.toggle("hidden",!own);$("statusViewersBtn").textContent=(s.view_count||0)+" views";$("statusViewerDetails").textContent="";$("statusLikeBtn").classList.toggle("hidden",own);$("statusLikeBtn").textContent="♡ Like";if(!own){const {error}=await db.rpc("orvex_chat_record_status_view",{p_status_id:s.id});if(error)console.warn(error.message);const {data:reaction}=await db.from("orvex_chat_status_reactions").select("id").eq("status_id",s.id).eq("user_id",currentUser.id).maybeSingle();if(reaction)$("statusLikeBtn").textContent="♥ Liked"}$("previousStatusBtn").disabled=statusIndex===0;$("nextStatusBtn").disabled=statusIndex===statusItems.length-1}
+
+async function renderStatus() {
+  const s = statusItems[statusIndex];
+  if (!s) return;
+
+  const own = s.user_id === currentUser.id;
+
+  $("statusViewer").classList.remove("hidden");
+  $("statusViewerName").textContent =
+    s.owner?.display_name || s.owner?.username || "ORVEX User";
+
+  $("statusViewerTime").textContent = stamp(s.created_at);
+  $("statusViewerCaption").textContent = s.caption || "";
+
+  const mediaUrl = safe(s.media_url);
+
+  $("statusViewerMedia").innerHTML =
+    s.media_type === "video"
+      ? `<video class="status-media" controls autoplay playsinline src="${mediaUrl}"></video>`
+      : `<img class="status-media" src="${mediaUrl}" alt="Status">`;
+
+  $("statusViewersBtn").classList.toggle("hidden", !own);
+  $("statusViewersBtn").textContent =
+    Number(s.view_count || 0) + " views";
+
+  $("statusViewerDetails").textContent = "";
+  $("statusLikeBtn").classList.toggle("hidden", own);
+  $("statusLikeBtn").textContent = "♡ Like";
+
+  if (!own) {
+    const { error } = await db.rpc(
+      "orvex_chat_record_status_view",
+      { p_status_id: s.id }
+    );
+
+    if (error) console.warn(error.message);
+
+    const { data: reaction, error: reactionError } = await db
+      .from("orvex_chat_status_reactions")
+      .select("id")
+      .eq("status_id", s.id)
+      .eq("user_id", currentUser.id)
+      .maybeSingle();
+
+    if (reactionError) console.warn(reactionError.message);
+
+    if (reaction) {
+      $("statusLikeBtn").textContent = "♥ Liked";
+    }
+  }
+
+  $("previousStatusBtn").disabled = statusIndex === 0;
+  $("nextStatusBtn").disabled =
+    statusIndex === statusItems.length - 1;
+  }
+  
 $("closeStatusBtn").onclick=()=>$("statusViewer").classList.add("hidden");$("previousStatusBtn").onclick=()=>{if(statusIndex>0){statusIndex--;renderStatus()}};$("nextStatusBtn").onclick=()=>{if(statusIndex<statusItems.length-1){statusIndex++;renderStatus()}};
 $("statusLikeBtn").onclick=async()=>{const s=statusItems[statusIndex];if(!s)return;try{const {data:existing,error}=await db.from("orvex_chat_status_reactions").select("id").eq("status_id",s.id).eq("user_id",currentUser.id).maybeSingle();if(error)throw error;if(existing){const del=await db.from("orvex_chat_status_reactions").delete().eq("status_id",s.id).eq("user_id",currentUser.id);if(del.error)throw del.error;$("statusLikeBtn").textContent="♡ Like"}else{const ins=await db.from("orvex_chat_status_reactions").insert({status_id:s.id,user_id:currentUser.id,reaction:"❤️"});if(ins.error)throw ins.error;$("statusLikeBtn").textContent="♥ Liked"}}catch(e){$("statusViewerDetails").textContent=errText(e)}};
 
