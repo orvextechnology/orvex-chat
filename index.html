@@ -567,13 +567,15 @@ window.postStatus=postStatus;
 $("statusFile").onchange=()=>{$("statusFileName").textContent=$("statusFile").files?.[0]?.name||"No file selected"};
 $("postStatusBtn").addEventListener("click",postStatus);
 
+
 async function loadStatuses() {
   if (!currentUser) return;
 
   const circles = $("statusCircles");
   const list = $("statusList");
 
-  circles.innerHTML = '<div class="empty">Loading…</div>';
+  circles.innerHTML = '<div class="empty">Loading statuses…</div>';
+  list.innerHTML = '<div class="empty">Loading status feed…</div>';
 
   try {
     let { data, error } = await db.rpc("orvex_chat_get_status_feed");
@@ -588,9 +590,7 @@ async function loadStatuses() {
       data = fallback.data || [];
     }
 
-    statusItems = data || [];
-
-    const userIds = [...new Set(statusItems.map(s => s.user_id))];
+    const userIds = [...new Set((data || []).map(s => s.user_id))];
     let profiles = [];
 
     if (userIds.length) {
@@ -602,24 +602,46 @@ async function loadStatuses() {
       profiles = q.data || [];
     }
 
-    statusItems = statusItems.map(s => ({
+    const enriched = (data || []).map(s => ({
       ...s,
       owner: profiles.find(p => p.id === s.user_id) || {
-        display_name: "ORVEX User"
+        display_name: "ORVEX User",
+        username: "",
+        avatar_url: ""
       }
     }));
 
+    // Put all my posts first, followed by friends' posts.
+    const newestFirst = (a, b) =>
+      new Date(b.created_at).getTime() -
+      new Date(a.created_at).getTime();
+
+    const own = enriched
+      .filter(s => s.user_id === currentUser.id)
+      .sort(newestFirst);
+
+    const friends = enriched
+      .filter(s => s.user_id !== currentUser.id)
+      .sort(newestFirst);
+
+    statusItems = [...own, ...friends];
+
+    // Build WhatsApp-style status circles.
     const grouped = [];
 
     statusItems.forEach(s => {
-      let g = grouped.find(x => x.user_id === s.user_id);
+      let group = grouped.find(g => g.user_id === s.user_id);
 
-      if (!g) {
-        g = { user_id: s.user_id, owner: s.owner, items: [] };
-        grouped.push(g);
+      if (!group) {
+        group = {
+          user_id: s.user_id,
+          owner: s.owner,
+          items: []
+        };
+        grouped.push(group);
       }
 
-      g.items.push(s);
+      group.items.push(s);
     });
 
     circles.innerHTML = "";
@@ -637,56 +659,101 @@ async function loadStatuses() {
 
     grouped.forEach(g => {
       const item = g.items[0];
+      const name = g.owner.display_name ||
+        g.owner.username || "ORVEX User";
+
       const el = document.createElement("div");
       el.className = "status-person";
-
-      const ownerName =
-        g.owner.display_name || g.owner.username || "ORVEX User";
 
       el.innerHTML = `
         <div class="status-ring">
           <div class="status-avatar">
             ${g.owner.avatar_url
               ? `<img src="${safe(g.owner.avatar_url)}" alt="">`
-              : safe(initials(ownerName))}
+              : safe(initials(name))}
           </div>
         </div>
-        <p>${safe(g.user_id === currentUser.id ? "My status" : ownerName)}</p>
+        <p>${safe(g.user_id === currentUser.id ? "My status" : name)}</p>
       `;
 
       el.onclick = () => openStatus(item.id);
       circles.appendChild(el);
     });
 
-    const own = statusItems.filter(s => s.user_id === currentUser.id);
-    list.innerHTML = own.length
-      ? ""
-      : '<div class="empty">You have not shared a status yet.</div>';
+    // Build one continuous feed: my posts, then friends' posts.
+    list.innerHTML = "";
 
-    own.forEach(s => {
+    if (!statusItems.length) {
+      list.innerHTML =
+        '<div class="empty">No status updates yet. Share your first status!</div>';
+      return;
+    }
+
+    statusItems.forEach(s => {
+      const isMine = s.user_id === currentUser.id;
+      const name = s.owner.display_name ||
+        s.owner.username || "ORVEX User";
+
+      const media = s.media_type === "video"
+        ? `<video class="status-preview" src="${safe(s.media_url)}"
+             muted playsinline preload="metadata"></video>`
+        : `<img class="status-preview" src="${safe(s.media_url)}"
+             alt="Status photo">`;
+
       const el = document.createElement("div");
-      el.className = "status-entry row between";
+      el.className = "card status-feed-card";
+      el.style.cursor = "pointer";
 
       el.innerHTML = `
-        <div>
-          <strong>${safe(s.caption || "Status update")}</strong>
-          <div class="hint">
-            ${stamp(s.created_at)} · ${Number(s.view_count || 0)} views
+        <div class="row">
+          <div class="avatar">
+            ${s.owner.avatar_url
+              ? `<img src="${safe(s.owner.avatar_url)}" alt="">`
+              : safe(initials(name))}
           </div>
+          <div class="list-main">
+            <strong>${safe(isMine ? "You" : name)}</strong>
+            <small>${stamp(s.created_at)}</small>
+          </div>
+          <span class="badge">${isMine ? "Your post" : "Friend"}</span>
         </div>
-        <button class="secondary" type="button">View details</button>
+
+        ${s.caption
+          ? `<p>${safe(s.caption)}</p>`
+          : ""}
+
+        ${media}
+
+        <div class="row between" style="margin-top:10px">
+          <small class="muted">
+            ${isMine
+              ? Number(s.view_count || 0) + " views"
+              : "Tap to view status"}
+          </small>
+          <button class="secondary" type="button">View status</button>
+        </div>
       `;
 
-      el.querySelector("button").onclick = () => openStatus(s.id);
+      el.onclick = () => openStatus(s.id);
+      el.querySelector("button").onclick = e => {
+        e.stopPropagation();
+        openStatus(s.id);
+      };
+
       list.appendChild(el);
     });
 
   } catch (e) {
     circles.innerHTML =
       `<div class="empty">Could not load statuses: ${safe(errText(e))}</div>`;
-    list.innerHTML = "";
+
+    list.innerHTML =
+      `<div class="empty">Status feed failed: ${safe(errText(e))}</div>`;
   }
   }
+  
+
+
   
 async function openStatus(id){const idx=statusItems.findIndex(s=>s.id===id);if(idx<0)return;statusIndex=idx;await renderStatus()}
 
